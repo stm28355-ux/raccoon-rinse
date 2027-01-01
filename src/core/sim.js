@@ -24,7 +24,8 @@ export function rinse(b, per, w, st, sky = null) {
   if (st.frost) b.cold = 0.9;
   const dmg = per * w * k;
   const done = Math.min(b.hp, dmg);
-  b.hp -= dmg; b.weak = weak; b.quiet = 0;
+  b.hp -= dmg; if (b.hp < b.max * 0.03) b.hp = 0; // 見えないほどの残りは、まとめて落とす
+  b.weak = weak; b.quiet = 0;
   return { dmg, done, weak };
 }
 

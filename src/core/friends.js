@@ -24,7 +24,7 @@ export const FRIENDS = {
   hedgehog: { name: 'はりねずみ', fx: 'つらぬき', kind: 'mod', pierce: 3, p: 1, say: '右の水が、つらぬいて3回当たる', trait: 'mud', hp: 6500, move: 'curl', body: [[0, -28, 32]] },
   flamingo: { name: 'フラミンゴ', fx: '一本立ち', kind: 'mod', single: 3, p: 1, say: '水がまだ1本なら、右が3倍強くなる', trait: 'mud', hp: 12000, move: 'brolly', body: [[0, -92, 30], [0, -50, 16]] },
   squirrel: { name: 'りす', fx: 'ためこみ', kind: 'mod', perPass: 0.2, p: 1, say: '通ってきた仲間1匹ごとに、右が2わり強くなる', trait: 'dry', hp: 18000, move: 'hide', body: [[0, -28, 28]] },
-  parrot: { name: 'おうむ', fx: 'くり返し', kind: 'echo', p: 1, say: '右にある物を、もう1回くり返す', trait: 'dry', hp: 30000, move: 'glide', body: [[0, -34, 30]] },
+  parrot: { name: 'おうむ', fx: 'くり返し', kind: 'echo', p: 1, say: '右の水を、すぐ後にもう1回出す。つぶが2倍になる', trait: 'dry', hp: 30000, move: 'glide', body: [[0, -34, 30]] },
   skunk: { name: 'スカンク', fx: 'せっけん', kind: 'mod', soap: true, p: 1.3, say: '右の水が、せっけん水になる', trait: 'oil', hp: 50000, move: 'run', n: 1, body: [[0, -30, 34]] },
   bat: { name: 'こうもり', fx: 'もどり管', kind: 'turn', p: 1, say: 'つぶの数はそのままで左はしへもどり、もう1回通る', trait: 'sticky', hp: 80000, move: 'flit', body: [[0, -30, 30]] },
   elephant: { name: 'ぞう', fx: '太い水', kind: 'mod', p: 3, pump: 0.7, size: 1.5, say: '右が3倍強くなる。ポンプは少しおそくなる', trait: 'sticky', hp: 110000, move: 'big', body: [[0, -72, 64], [56, -66, 40]] },

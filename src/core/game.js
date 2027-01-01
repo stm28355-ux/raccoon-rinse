@@ -83,7 +83,7 @@ export function nextTask(s, { reach = null, weak = null } = {}) {
   if (s.over) return { text: 'まるごと洗えた！', left: 0 };
   if (!s.friends.length) return { text: '子ぶたを押して、洗いに行こう', left };
   if (s.pipe.length < slotsOf(s) && s.friends.length > s.pipe.length) return { text: '仲間を引っぱって、管に入れよう', left };
-  if (weak) { const on = helpers(s, weak).length ? '。光った仲間が合う' : ''; return { text: { sticky: 'ねばねばには、強いつぶ', oil: 'あぶらには、せっけん', dry: 'かちかちには、たくさんのつぶ' }[weak] + on, left }; }
+  if (weak) { const on = helpers(s, weak).length ? '。光った子を管へ' : ''; return { text: { sticky: 'ねばねばには「強さ×」の仲間', oil: 'あぶらには「せっけん」か「あわ玉」', dry: 'かちかちには「つぶ×」の仲間' }[weak] + on, left }; }
   if (!present(s).length && reach == null) return { text: `のこりは、山の「${MOUNTAINS[s.mountain].zones.find((z, i) => s.zones[i] > 0).name}」だけ`, left };
   if (reach != null) return { text: `山の「${MOUNTAINS[s.mountain].zones[reach].name}」は、いまの水で落とせる`, left };
   return { text: '好きな子を洗って、仲間をふやそう', left };
