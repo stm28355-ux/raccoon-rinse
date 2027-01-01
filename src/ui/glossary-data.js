@@ -1,13 +1,19 @@
-// 遊び方と用語集の中身（手順10）。図が先、文は3行まで。数は表から作る。
-// 画面に依らない文字列だけなので、node のテストで中身を確かめられる（test/glossary.test.js）。
-// 図は、ゲームの本物の絵か、画面の小さな見本を使う（丸を輪に並べた図を、前のゲームから使い回さない）。
-import { ACTS } from '../core/game.js';
-import { line, range } from './format.js';
-
-const sample = () => '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><rect width="80" height="40" fill="none" stroke="currentColor"/></svg>';
-
-// 分類 → 項目。項目は { id, name, fig: () => HTML, text: [最大3行] }。先頭は遊びのひとまわり
+// 遊び方と仲間帳の中身（手順10）。図が先、文は3行まで。数は表から作る。
+import { FRIENDS, TRAITS } from '../core/friends.js';
+import { TANK } from '../core/game.js';
+const svg = (w, h, t) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" font-family="inherit" font-weight="700">${t}</svg>`;
+const hole = (x, y, t, c = '#e7f7fb') => `<circle cx="${x}" cy="${y}" r="24" fill="#d9913f" stroke="#7d4b22" stroke-width="2"/><circle cx="${x}" cy="${y}" r="19" fill="${c}" stroke="#7d4b22" stroke-width="2"/><text x="${x}" y="${y + 5}" font-size="13" text-anchor="middle" fill="#4a3340">${t}</text>`;
+const tube = '<path d="M0 60 H330" stroke="#4a6f7c" stroke-width="28"/><path d="M0 60 H330" stroke="#8fd6ec" stroke-width="21"/>';
+const drops = (x, y, n, r = 4, c = '#3aa0cf') => Array.from({ length: n }, (_, i) => `<circle cx="${x + (i % 4) * 13}" cy="${y + Math.floor(i / 4) * 12}" r="${r}" fill="${c}"/>`).join('');
+const arrow = (x, y) => `<path d="M${x} ${y} h26 m-9 -8 l9 8 l-9 8" stroke="#e8752c" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+const mound = (x, c, t) => `<path d="M${x - 46} 96 Q${x - 30} 30 ${x} 26 Q${x + 34} 32 ${x + 46} 96Z" fill="${c}" stroke="#4b3226" stroke-width="3"/><text x="${x}" y="118" font-size="14" text-anchor="middle" fill="#4a3340">${t}</text>`;
+const TC = { mud: '#8b6242', sticky: '#6f5a3a', dry: '#b08d63', oil: '#5b4b72' };
 export const GLOSSARY = [
-  { cat: '遊び方', items: [{ id: 'cycle', name: 'ひとまわり', fig: sample, text: ['（遊びのひとまわりを、図と3行で）'] }] },
-  { cat: '行動', items: Object.entries(ACTS).map(([id, a]) => ({ id, name: a.name, fig: sample, text: [line(a.name, `${range(a.gain[0], a.gain[1])} 点`)] })) },
+  { cat: '遊び方', items: [
+    { id: 'cycle', name: 'ひとまわり', fig: () => svg(360, 124, `${mound(52, '#8b6242', 'よごれた子を洗う')}${arrow(106, 62)}${hole(172, 62, '仲間')}<text x="172" y="118" font-size="14" text-anchor="middle" fill="#4a3340">管に入れる</text>${arrow(208, 62)}<path d="M246 96 Q262 18 300 12 Q340 20 356 96Z" fill="#8b6242" stroke="#4b3226" stroke-width="3"/><path d="M268 96 Q276 50 300 46 Q326 52 332 96Z" fill="#fff8ec"/><text x="302" y="118" font-size="14" text-anchor="middle" fill="#4a3340">どろ山を洗う</text>`), text: ['押している間だけ、ねらった所へ水が出る。', `1日の水は ${TANK}秒ぶん。子と山の、どちらに使ってもよい。洗った分は、次の日も残る。`, '山を1か所洗い切ると、管が1つのびる。お祭りの日までに、山をまるごと洗おう。'] },
+    { id: 'pipe', name: '管', fig: () => svg(330, 110, `${tube}${hole(60, 60, '三つ')}${hole(165, 60, '八方')}${drops(12, 22, 1)}${drops(100, 16, 3)}${drops(222, 6, 12)}${drops(222, 88, 8)}<path d="M84 100 h220 m-10 -8 l10 8 l-10 8" stroke="#e8752c" stroke-width="4" fill="none"/>`), text: ['水は左はしから順に通る。仲間は、自分より右にある物ぜんぶに効く。', '引っぱって入れる・ならべかえる。押すと説明、右クリックで出し入れ。', '管を直すと、うすい水で試し打ちをする。タンクの水はへらない。'] },
+    { id: 'seed', name: '玉の中', fig: () => svg(330, 110, `${tube}${hole(50, 60, 'あわ玉')}${hole(150, 60, '三つ')}${hole(206, 60, '八方')}<path d="M122 92 h112" stroke="#e8447a" stroke-width="4"/><text x="178" y="108" font-size="13" text-anchor="middle" fill="#c0305c">あわの中に入る</text><circle cx="290" cy="46" r="22" fill="#fff" stroke="#8fbfe0" stroke-width="3"/>${drops(276, 42, 3, 3)}`), text: ['あわ玉・はね玉・ふくろ玉は、右にある物を全部のせて飛んでいく。', 'はじけた所から、近くのよごれへ向けて出る。八方のように散る水は、中に入れると強い。'] },
+  ] },
+  { cat: 'よごれ', items: Object.entries(TRAITS).map(([id, t]) => ({ id: `t:${id}`, name: t.name, fig: () => svg(180, 110, `<path d="M20 100 Q30 24 90 18 Q150 24 160 100Z" fill="${TC[id]}" stroke="#4b3226" stroke-width="4"/>${id === 'sticky' ? '<g fill="#fff3b0"><ellipse cx="60" cy="56" rx="8" ry="12"/><ellipse cx="100" cy="44" rx="7" ry="11"/><ellipse cx="118" cy="76" rx="8" ry="12"/></g>' : id === 'dry' ? '<path d="M50 40 l16 20 l-10 22 M66 60 l28 4 l12 -22 M94 64 l6 30 M118 50 l-6 20 l18 14" stroke="#6b4c30" stroke-width="3" fill="none"/>' : id === 'oil' ? '<g fill="none" stroke-width="5"><ellipse cx="72" cy="58" rx="22" ry="10" stroke="#ff9fd0"/><ellipse cx="108" cy="78" rx="20" ry="9" stroke="#7fe8d8"/><ellipse cx="100" cy="40" rx="14" ry="6" stroke="#f5e07a"/></g>' : '<g fill="#a57a54"><ellipse cx="70" cy="58" rx="16" ry="7"/><ellipse cx="108" cy="80" rx="18" ry="7"/></g>'}`), text: [`${t.need}。`, { mud: '色は茶色。どんな水でもよい。', sticky: 'つぶが弱いと、5分の1しか落ちない。太い水・一本立ち・おゆ が合う。', dry: '当て続けるほどぬれて、落ちる量がふえる。数の多い水が合う。', oil: '水だけだと、8分の1しか落ちない。せっけんがついている間は、ほかの水でも落ちる。' }[id]] })) },
+  { cat: '仲間', items: Object.entries(FRIENDS).map(([id, f]) => ({ id: `f:${id}`, face: id, name: f.fx, fig: () => `<img alt="${f.name}" data-face="${id}">`, text: [`${f.name}：${f.say}。`] })) },
 ];

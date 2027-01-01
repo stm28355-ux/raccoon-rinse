@@ -1,12 +1,11 @@
-// 仕組みの一覧と、「まだ使っていない」の知らせ。気付かれない仕組みは、ないのと同じ：
-// Oden Orbit の土産とヒント・Reel Rewind の見立て・仮面市長の「待つ」・Starmine Summer の星屋は、どれも人が一度も使わず、点を下げた。
-// 使わないと損をする仕組みを1行ずつ書く。使えるのに使わない手番が wait 回たまったら、nudge が知らせる文を1つ返す（1回使えば、もう出ない）。
-// 遊んだ記録（tools/replay.mjs）も、この一覧で「使えたのに使わなかった物」を数える。
+// 仕組みの一覧と、「まだ使っていない」の知らせ。気付かれない仕組みは、ないのと同じ。
+// 使えるのに使わない手番が wait 回たまったら、nudge が知らせる文を1つ返す（1回使えば、もう出ない）。手番は、管を直すたびに1回。
+const SEED = ['fugu', 'kangaroo', 'frog'];
+const bursts = (p) => p.some((id, i) => SEED.includes(id) && i < p.length - 1);
 export const FEATURES = [
-  { id: 'shake', name: '振る', can: () => true, did: (a) => a === 'shake', wait: 8, tell: '「振る」は、たまに多くたまる' },
+  { id: 'inside', name: '玉の中に入れる', can: (s) => s.friends.some((id) => SEED.includes(id)) && s.friends.length >= 2, did: (x) => x[0] === 'pipe' && bursts(x[1]), wait: 2, tell: 'あわ玉の右に、仲間を入れてみよう' },
+  { id: 'swap', name: '仲間を入れかえる', can: (s) => s.friends.length > s.pipe.length && s.pipe.length >= 3, did: (x, s) => x[0] === 'pipe' && s.pipe.some((id) => !x[1].includes(id)), wait: 5, tell: '管がいっぱいでも、仲間に重ねると入れかわる' },
 ];
-
-// mem：{ 仕組み: 使えるのに使わなかった手番。1度使ったら -1 }。手番ごとに1回呼ぶ
 export function watch(mem, before, input, list = FEATURES) {
   const out = { ...mem };
   for (const f of list) {
@@ -16,10 +15,8 @@ export function watch(mem, before, input, list = FEATURES) {
   }
   return out;
 }
-// 今知らせる文（なければ null）。一度に1つだけ、一番長く気付かれていない物
 export function nudge(mem, s, list = FEATURES) {
   const l = list.filter((f) => (mem[f.id] ?? 0) >= f.wait && f.can(s)).sort((a, b) => mem[b.id] - mem[a.id]);
   return l[0] ?? null;
 }
-// 使えたのに、一度も使わなかった物
 export const unused = (mem, list = FEATURES) => list.filter((f) => (mem[f.id] ?? 0) > 0);

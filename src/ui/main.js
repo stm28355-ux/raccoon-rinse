@@ -1,126 +1,177 @@
-// 画面の入口。心臓部（core）の関数を呼び、描く。押した時の処理と描く処理を分ける。
-// render は仮の画面（見た目なし）。docs/plan.md の「画面の顔」を決めてから、一から書く。前のゲームの main.js・style.css を写さない。
+// 画面の入口：題名（泥を洗って始める）→ 景色（山と6匹）→ 庭（1匹を洗う）→ 夜 → … → 正体が起きる。
+// 決まりは心臓部（core）。ここは、時計・押した所・画面の移り変わりだけを持つ。
 import * as G from '../core/game.js';
+import { FRIENDS, TRAITS } from '../core/friends.js';
+import { MOUNTAINS, toScene } from '../core/mountains.js';
+import { DT, newSim, setPipe, step } from '../core/sim.js';
+import { aimAt, guess, measure } from '../core/guess.js';
+import { nudge, watch } from '../core/features.js';
 import { VERSION } from '../version.js';
 import { TEST, SCENE, SCENES, scene, now, loop } from './test.js';
 import { load, save, wipe, loadSettings, saveSettings, loadRecords, saveRecords, addCount, setMax, exportText, importText } from './store.js';
 import { wake, play, setAudio } from './audio.js';
-import { openDialog, closeDialog } from './dialog.js';
+import { startSounds, tune, water } from './sounds.js';
+import { openDialog, closeDialog, dialogOpen, setDialogFace } from './dialog.js';
 import { openGlossary } from './glossary.js';
-import { num, gain } from './format.js';
-import { startPlaylog, exportPlaylog, runStart, runResume, runInput } from './playlog.js';
+import { big, num, time } from './format.js';
+import { startPlaylog, exportPlaylog, runStart, runResume, runInput, note } from './playlog.js';
 import { menuTick, startMenu } from './menu.js';
-import { nudge, watch } from '../core/features.js';
+import { Stage, faceOf } from './stage.js';
+import { mudCloth } from './mud.js';
+import { PipeBar } from './pipebar.js';
 
-let s = load();
-if (s) runResume(s); else fresh();
-let rec = loadRecords();
-const settings = loadSettings();
-setAudio(settings);
-let lapStart = now();
+const $ = (q) => document.querySelector(q);
+const stage = new Stage($('#stage'));
+let s = load(); let rec = { best: {}, met: [], open: 0, ...loadRecords() };
+const settings = loadSettings(); setAudio(settings); startSounds();
+setDialogFace(({ title }) => `<h2>${title}</h2><button class="soap mini" data-act="close">とじる</button><div data-dlg="body"></div><div data-dlg="foot"></div>`);
 
-// ---- 確かめの場面（?test=名前）。tools/shots.mjs が全部を4つの大きさで撮る ----
-// start（始まり）と play（遊んでいる所）は必ず残す（道具/顔を並べる.mjs が、直前のゲームと並べるのに使う）
-scene('start', '始まり', () => { s = G.newGame(1); });
-scene('play', '遊んでいる所', () => { s = { ...G.newGame(1), pts: 18, turns: 12 }; });
-scene('long', '一番長くなる記録（はみ出しの確かめ）', () => {
-  s = { ...G.newGame(1), pts: 99999, turns: 9999, last: { a: 'shake', gain: 9999 } };
-  rec = { ...rec, counts: { push: 9999, shake: 9999 }, max: { gain: 9999 }, playSec: 5000, laps: [4999, 4999, 4999] };
-});
-scene('help', '遊び方と用語集', () => () => openGlossary('shake'));
-scene('settings', '設定', () => () => openSettings());
+let mode = 'title'; let S = null; let list = []; let pend = null; let aim = { x: 640, y: 330 }; let press = false; let acc = 0; let n = 0; let ghost = null; let ghostT = 0; let clock = 0; let mudA = 0.9; let duskNow = 0; let duskTo = 0; let info = null; let fresh = null; let weakSay = null; let weakT = 0; let est = {}; let estQ = []; let rate = 0; let day0 = now(); let after = []; let zoneLit = null; let lastSay = ''; let cover = null; let freeze = false;
+const hillZones = () => s.zones;
 
-// ---- 描く（仮） ----
-const $app = document.getElementById('app');
-function render() {
-  document.body.dataset.screen = 'play'; // 操作の記録が画面の名前に使う。画面ごとに変える
-  $app.innerHTML = `<p>仮の画面（見た目はまだない）</p>
-    <p>今やること：${G.nextTask(s).text}</p>
-    <p>${num(s.pts)} 点 ${s.last ? `${G.ACTS[s.last.a].name} ${gain(s.last.gain)}` : ''}</p>
-    <p>${Object.entries(G.ACTS).map(([id, a]) => `<button data-act="act:${id}" ${G.canAct(s, id) ? '' : 'disabled'}>${a.name}</button>`).join(' ')}</p>
-    <p><button data-act="help">遊び方</button> <button data-act="settings">設定</button></p>
-    <p>${nudge(rec.miss, s)?.tell ?? ''}</p>`; // 使っていない仕組みの知らせ（core/features.js）。出し方は画面の顔に合わせる
+// ---- 1回の遊び ----
+function begin(mountain = 0, seed = Date.now() % 100000) { s = G.newGame(seed, mountain); runStart(seed, s, { opt: mountain }); day0 = now(); persist(); valley(); }
+function persist() { if (TEST) return; save(s); saveRecords(rec); }
+function input(x) { const b = s; s = G.act(s, x); if (s !== b) runInput(x, s); }
+function startSim(place) { S = G.simFor(s, place); list = []; n = 0; acc = 0; pend = null; ghost = null; }
+// いま洗っている分を、1日の続きに書きもどす
+function commit() {
+  if (!S) return; const used = s.water - S.water > 1e-6;
+  if (used) { const x = ['spray', S.place, list]; const t = G.settle(s, S); s = t; runInput(x, s); setMax(rec, 'drop', s.stats.best); addCount(rec, 'spray'); } else if (S.pipe.join() !== s.pipe.join()) input(['pipe', [...S.pipe]]);
+  S = null;
 }
-
-// ---- 押した時 ----
-function fresh(seed = Date.now() % 100000) { s = G.newGame(seed); runStart(seed, s); }
-function persist() { save(s); saveRecords(rec); }
-
-function doAct(id) {
-  const before = s;
-  s = G.act(s, id);
-  if (s === before) return;
-  runInput(id, s);
-  rec.miss = watch(rec.miss, before, id);
-  addCount(rec, id);
-  setMax(rec, 'gain', s.last.gain);
-  play('ok');
-  if (G.segmentOf(s) !== G.segmentOf(before)) {
-    rec.laps.push(Math.round((now() - lapStart) / 1000));
-    lapStart = now();
-  }
-  persist();
-  render();
+function code(c, k = 1) { if (list.length && !Array.isArray(c) && list[list.length - 2] === c) list[list.length - 1] += k; else list.push(c, k); }
+function repipe(p, id) {
+  if (!G.canPipe(s, p)) return; const was = S ? S.pipe : s.pipe; play(p.length >= was.length ? 'put' : 'out'); addCount(rec, 'pipe'); rec.miss = watch(rec.miss, s, ['pipe', p]);
+  if (S && n > 0) { pend = [...p]; setPipe(S, p); code([...p]); } else { input(['pipe', [...p]]); if (S) startSim(S.place); }
+  if (fresh === id) fresh = null; bar.set({ pipe: p, friends: s.friends, slots: G.slotsOf(s), fresh }); showInfo(null); reckon(); ghostGo(); persist();
 }
+const pipeNow = () => S?.pipe ?? s.pipe;
+
+// うすい水の試し打ち：管を直すたびに 1.7 秒だけ。水はへらない
+function ghostGo() { if (!S) return; ghost = newSim({ place: S.place, pipe: pipeNow(), water: 9, seed: 3, mountain: s.mountain }); ghost.foes.forEach((b, i) => { const q = S.foes[i]; Object.assign(b, { x: q.x, y: q.y, dir: q.dir, clock: q.clock, open: q.open, ph: q.ph, gx: q.gx, gy: q.gy, hp: q.hp > 0 ? 1e15 : 0 }); }); ghost.aimer = { slip: 6, seed: 2, zone: S.wall ? litZone() : null }; ghostT = 1.7; }
+const litZone = () => { const i = s.zones.findIndex((h) => h > 0); return i < 0 ? null : i; };
+
+// 見込み：いまの管で何秒かかるか。1コマに1匹ずつ計算する
+function reckon() { est = {}; estQ = mode === 'valley' ? [...G.present(s), ...s.zones.map((h, i) => (h > 0 ? i : -1)).filter((i) => i >= 0)] : []; const o = { ...s, pipe: pipeNow() }; rate = measure(o, pipeNow(), S?.place ?? 'mountain', S?.wall === false ? null : litZone(), 1.5); drawRate(); }
+function estStep() { const k = estQ.shift(); if (k === undefined) return; const o = { ...s, pipe: pipeNow() }; est[k] = typeof k === 'number' ? s.zones[k] / Math.max(0.01, measure(o, o.pipe, 'mountain', k, 1)) : guess(o, k, 1.5); if (!estQ.length) { herd(); } else if (typeof k === 'string') herdTag(k); }
+const sec = (x) => (x > 400 ? 'とどかない' : `約${Math.max(1, Math.ceil(x))}秒`);
+function drawRate() { bar.extra.innerHTML = `<span>1秒に落ちる量</span><b>${big(rate)}</b>`; }
+
+// ---- 画面の移り変わり ----
+function show(m) { mode = m; document.body.dataset.screen = m; const back = $('#soaps'); back.className = m === 'yard' ? 'back' : ''; back.innerHTML = m === 'yard' ? '<button class="soap blue mini" data-act="back">もどる</button>' : ''; bar.set({ pipe: pipeNow(), friends: s?.friends ?? [], slots: s ? G.slotsOf(s) : 3, fresh }); days(); }
+function valley() { stage.enterValley(); startSim('mountain'); stage.setHill(s.mountain, hillZones()); stage.wake = s.over ? 1 : 0; show('valley'); herd(); reckon(); }
+function yard(id) { commit(); weakSay = null; startSim(id); const f = FRIENDS[id]; stage.enterYard(id, S.foes.map((b) => b.hp / b.max)); show('yard'); $('#herd').innerHTML = ''; reckon(); note('場面', `洗う:${f.name}`); ghostT = 0; }
+const later = (ms, fn) => after.push({ t: ms / 1000, fn });
+function cleanKid(id) { stage.cleaned = 1; play('clean'); const b0 = S.foes[0]; for (const b of S.foes) { const p = { x: 1000 - b.x, y: b.y - 40 }; stage.burst(p.x, p.y, S.foes.length > 4 ? 5 : 26); stage.maskOf(`${id}${b.i}`, id).to('a', 0, 0, 0, 1e9); } void b0; commit(); addCount(rec, 'kids'); if (!rec.met.includes(id)) rec.met.push(id); fresh = id; persist(); banner(FRIENDS[id].name, 'ぴかぴか！ 仲間になった', 1700); later(1900, () => { valley(); showInfo(id, true); if (s.water < 0.05) night(); }); S = null; mode = 'glad'; }
+function cleanZone(i) { const z = MOUNTAINS[s.mountain].zones[i]; commit(); const h = stage.hill.mud; const [x, y] = toScene(z.shape[0]); stage.flakes(h.to(z.id, 0, z.shape[0][0], z.shape[0][1], 1e9).filter((_, k) => k % 9 === 0).slice(0, 7), 16, -6, 0.92, z.trait); stage.burst(x, y, 30); stage.shake = 1; play('zone'); rec.miss = { ...rec.miss }; persist(); if (s.over) { finale(); return; } banner(`${z.name}が きれいになった！`, G.slotsOf(s) < 10 ? '管が 1つのびた' : 'あと少し', 2200); valley(); }
+function night() { if (mode === 'night' || s.over) return; commit(); mode = 'night'; duskTo = 1; play('night'); water(0); $('#herd').innerHTML = ''; later(1300, () => { const d0 = s.day; input(['night']); rec.laps.push(Math.round((now() - day0) / 1000)); day0 = now(); persist(); const d = MOUNTAINS[s.mountain].days; banner(d0 === d ? 'お祭りの日！' : `${s.day}日目`, d0 === d ? '山はまだ どろの中。つづけて洗おう' : d - s.day === 0 ? 'きょうが お祭りまえの さいごの日' : d > s.day ? `お祭りまで あと${d - s.day}日` : '', d0 === d ? 2600 : 1500, true); valley(); play('morning'); duskTo = 0; }); }
+function finale() { mode = 'finale'; stage.setHill(s.mountain, hillZones()); rec.best[MOUNTAINS[s.mountain].id] = Math.min(rec.best[MOUNTAINS[s.mountain].id] ?? 999, s.won); rec.open = Math.max(rec.open, Math.min(MOUNTAINS.length - 1, s.mountain + 1)); persist(); show('finale'); $('#herd').innerHTML = ''; stage.cleaned = 1; later(600, () => { play('finale'); for (let i = 0; i < 4; i++) later(i * 420, () => stage.burst(140 + i * 190, 120 + (i % 2) * 90, 24)); }); later(1500, () => { const m = MOUNTAINS[s.mountain]; banner(`${m.name}は、${m.truth}だった！`, `${s.won}日で まるごと洗えた${s.won <= m.days ? '。お祭りに まにあった' : ''}`, 0); endSoaps(); }); }
+function endSoaps() { const nx = s.mountain + 1; $('#soaps').innerHTML = `${MOUNTAINS[nx] ? `<button class="soap green" data-act="start:${nx}" data-main>つぎの山へ</button>` : ''}<button class="soap blue" data-act="start:${s.mountain}">もう一度あらう</button><button class="soap" data-act="title">はじめの絵</button>`; }
+function banner(a, b = '', ms = 1500, sun = false) { const el = $('#banner'); el.className = sun ? 'sun' : ''; el.innerHTML = `${a}${b ? `<small>${b}</small>` : ''}`; el.hidden = false; banner.id = (banner.id ?? 0) + 1; const k = banner.id; if (ms) later(ms, () => { if (banner.id === k) el.hidden = true; }); }
+
+// ---- 題名：画面ぜんぶの泥を、自分で洗う ----
+function title() {
+  commit(); S = null; stage.enterValley(); stage.setHill(s?.mountain ?? 0, s && !s.over ? s.zones : MOUNTAINS[s?.mountain ?? 0].zones.map((z) => z.hp)); stage.wake = 0; $('#banner').hidden = true; mode = 'title'; document.body.dataset.screen = 'title'; $('#herd').innerHTML = ''; $('#soaps').innerHTML = ''; $('#soaps').className = ''; bar.set({ pipe: [], friends: [], slots: 3 }); showInfo(null); makeCover();
+}
+function makeCover() {
+  const cv = $('#cover'); const { w, h, d } = stage; cv.width = w * d; cv.height = h * d; cv.style.width = `${w}px`; cv.style.height = `${h}px`; cv.hidden = false; cv.className = ''; const c = cv.getContext('2d'); c.scale(d, d); mudCloth(c, w, h, 'mud', 11, 2.4);
+  const g = c.createRadialGradient(w / 2, h / 2, h * 0.2, w / 2, h / 2, w * 0.7); g.addColorStop(0, 'rgba(255,225,180,.16)'); g.addColorStop(1, 'rgba(40,20,20,.42)'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'destination-out'; c.globalAlpha = 0.72; c.textAlign = 'center'; const f = Math.min(44, w / 13); c.font = `700 ${f}px "UD Digi Kyokasho NK-B","UD デジタル 教科書体 NK-B","Yu Gothic UI",sans-serif`; c.fillText('押しつづけて、洗ってみよう', w / 2, h * 0.52); c.lineWidth = f * 0.16; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i <= 40; i++) c.lineTo(w / 2 - f * 5.6 + (i / 40) * f * 11.2, h * 0.52 + f * 0.7 + Math.sin(i * 0.9) * f * 0.14); c.stroke(); c.globalAlpha = 1;
+  cover = { c, grid: new Set(), all: 0, off: false, last: null }; for (let y = 0; y < 14; y++) for (let x = 0; x < 24; x++) cover.all++;
+}
+function rub(px, py) { const { w, h } = stage; const r = Math.min(104, w * 0.1); const c = cover.c; const pts = cover.last ? Array.from({ length: 6 }, (_, i) => [cover.last[0] + ((px - cover.last[0]) * (i + 1)) / 6, cover.last[1] + ((py - cover.last[1]) * (i + 1)) / 6]) : [[px, py]]; cover.last = [px, py]; for (const [x, y] of pts) { const g = c.createRadialGradient(x, y, r * 0.35, x, y, r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.75, 'rgba(0,0,0,.75)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); for (let b = 0; b < 14; b++) for (let a = 0; a < 24; a++) if (Math.hypot(((a + 0.5) * w) / 24 - x, ((b + 0.5) * h) / 14 - y) < r * 0.85) cover.grid.add(b * 24 + a); } if (cover.grid.size > cover.all * 0.34) uncover(); }
+function uncover() { if (!cover || cover.off) return; cover.off = true; play('zone'); $('#cover').classList.add('off'); later(950, () => { $('#cover').hidden = true; }); later(250, titleSoaps); press = false; water(0); }
+function titleSoaps() { if (mode !== 'title') return; const going = s && !s.over; const l = MOUNTAINS.slice(0, rec.open + 1).map((m, i) => `<button class="soap ${going ? 'mini' : 'green'}" data-act="start:${i}" ${going ? '' : i === rec.open ? 'data-main' : ''}>${rec.open || going ? m.name : 'はじめる'}<small>${rec.best[m.id] ? `いちばん早くて${rec.best[m.id]}日` : rec.open || going ? 'はじめから' : ''}</small></button>`).join(''); $('#soaps').innerHTML = `${going ? `<button class="soap green" data-act="resume" data-main>つづきから<small>${MOUNTAINS[s.mountain].name}・${s.day}日目</small></button>` : ''}${l}<button class="soap blue mini" data-act="help">遊び方</button><button class="soap blue mini" data-act="settings">設定</button>`; }
+const TITLE = [...'どろ山まるあらい']; const TCOL = ['#8b5a34', '#a8703f', '#5f9a3f', '#f08a2c', '#ef5f7c', '#2c9fd0', '#7a5fc8', '#21a38b'];
+function drawTitle(c) { c.save(); c.textAlign = 'center'; c.lineJoin = 'round'; TITLE.forEach((ch, i) => { const up = i < 3; const x = up ? 250 + i * 122 : 168 + (i - 3) * 112; const y = (up ? 150 : 268) + Math.sin(clock * 1.6 + i) * 4; const f = up ? 124 : 112; c.save(); c.translate(x, y); c.rotate(Math.sin(i * 2.1) * 0.07); c.font = `900 ${f}px "HGP創英角ポップ体","HGSoeiKakupoptai","UD Digi Kyokasho NK-B","UD デジタル 教科書体 NK-B","Yu Gothic UI",sans-serif`; c.lineWidth = 30; c.strokeStyle = '#4a3340'; c.strokeText(ch, 0, 0); c.lineWidth = 20; c.strokeStyle = '#fffdf4'; c.strokeText(ch, 0, 0); const g = c.createLinearGradient(0, -f * 0.8, 0, f * 0.1); g.addColorStop(0, '#fff6d8'); g.addColorStop(0.35, TCOL[i]); g.addColorStop(1, TCOL[i]); c.fillStyle = g; c.fillText(ch, 0, 0); c.restore(); }); c.font = '800 30px "Arial Rounded MT Bold","UD Digi Kyokasho NK-B",sans-serif'; c.lineWidth = 9; c.strokeStyle = '#4a3340'; c.strokeText('Raccoon Rinse', 392, 318); c.fillStyle = '#fffdf4'; c.fillText('Raccoon Rinse', 392, 318); c.restore(); }
+
+// ---- 景色にいる子（DOM のボタン。絵は canvas） ----
+const SPOTS = [70, 205, 340, 475, 610, 735];
+let kids = [];
+function herd() { if (mode !== 'valley') return; kids = G.present(s).map((id, i) => ({ id, x: SPOTS[i] })); const el = $('#herd'); const key = kids.map((k) => k.id).join(); if (el.dataset.key !== key || !el.firstChild) { el.dataset.key = key; el.innerHTML = kids.map((k) => `<button class="kid" data-act="go:${k.id}" aria-label="${FRIENDS[k.id].name}を洗う"><span class="tag"></span></button>`).join(''); } placeKids(); kids.forEach((k) => herdTag(k.id)); }
+function herdTag(id) { const el = document.querySelector(`[data-act="go:${id}"]`); if (!el) return; const f = FRIENDS[id]; const e = est[id]; el.firstChild.innerHTML = `<u class="t-${f.trait}" title="${TRAITS[f.trait].name}"></u>${f.fx}<em class="${e > s.water ? 'far' : ''}">${e === undefined ? '…' : sec(e)}</em>`; el.classList.toggle('point', !s.friends.length && id === 'piglets'); }
+function placeKids() { const { k } = stage.v; for (const q of kids) { const el = document.querySelector(`[data-act="go:${q.id}"]`); if (!el) continue; const p = stage.toPx(1000 - q.x, 436); const w = Math.max(44, 122 * k); const h = 104 * k + 26; el.style.width = `${w}px`; el.style.height = `${h}px`; el.style.left = `${p.x - w / 2}px`; el.style.top = `${p.y - h + 16}px`; } }
+function drawKids(c) { if (mode !== 'valley') return; for (const [i, q] of kids.entries()) { const f = FRIENDS[q.id]; const low = { hummingbird: 42, sardines: 50, bat: 20, owl: 4, fugu: 6, parrot: 4, woodpecker: 18 }[q.id] ?? 0; const kk = Math.min(0.78, 62 / Math.max(46, { elephant: 104, polarbear: 104, kangaroo: 92, flamingo: 96, octopus: 86, fugu: 72, owl: 74, woodpecker: 62, monkey: 76 }[q.id] ?? 56)); const left = (s.left[q.id]?.reduce((a, b) => a + b, 0) ?? f.hp) / f.hp; const o = { t: clock + i, go: 0, open: true, i: 0, fly: low ? 1 : 0, shut: (clock * 0.23 + i * 0.37) % 1 > 0.97 ? 1 : 0 }; const hop = Math.abs(Math.sin(clock * 2 + i * 1.7)) * 3; const m = f.n > 1 ? Math.min(f.n, 3) : 1; for (let j = 0; j < m; j++) { const key = `v${q.id}`; if (!stage.masks.has(key)) { const mm = stage.maskOf(key, q.id); mm.to('a', left, 10, -30, 1e9); } stage.animal(c, q.id, key, { ...o, i: j }, { x: q.x + (j - (m - 1) / 2) * 34, y: 410 - low - hop, face: 1, k: kk * (m > 1 ? 0.8 : 1) * 1.15, left }); } } }
+
+// ---- 文・日・説明の札 ----
+function days() { if (!s) return; const d = MOUNTAINS[s.mountain].days; const el = $('#days'); const key = `${s.day}/${d}/${s.mountain}`; if (el.dataset.key === key) return; el.dataset.key = key; el.innerHTML = s.day > d ? `<b style="position:static;font-size:20px;padding:10px">${s.day}日目</b>` : Array.from({ length: d }, (_, i) => { const on = i + 1 === s.day; const past = i + 1 < s.day; return `<i><svg viewBox="0 0 24 36"><path d="M12 15 C6 20 4 29 2 34 L7 31 L12 35 L17 31 L22 34 C20 29 18 20 12 15Z" fill="${past ? '#cfd6dc' : '#fff'}" stroke="#8a7a90" stroke-width="1.5"/><circle cx="12" cy="10" r="8.5" fill="${past ? '#d9dfe4' : on ? '#fff3a8' : '#fff'}" stroke="#8a7a90" stroke-width="1.5"/><path d="M5 17 h14" stroke="${i === d - 1 ? '#e8447a' : '#58b6c9'}" stroke-width="3"/>${past ? '<path d="M7 10h3M14 10h3" stroke="#6a5a70" stroke-width="1.6"/>' : '<circle cx="9" cy="10" r="1.5" fill="#4a3340"/><circle cx="15" cy="10" r="1.5" fill="#4a3340"/>'}${on ? '<path d="M9 13 q3 3 6 0" stroke="#4a3340" stroke-width="1.4" fill="none"/>' : ''}</svg>${on || i === d - 1 ? `<b>${on ? i + 1 : '祭'}</b>` : ''}</i>`; }).join(''); }
+const GOAL = 'お祭りまでに、あの どろ山を まるごと洗おう';
+function say() { let t = ''; if (!s) return; if (mode === 'valley') { const i = s.zones.findIndex((h, k) => h > 0 && est[k] < S?.water * 0.95); t = !s.friends.length && s.day === 1 && clock % 9 < 4.5 ? GOAL : S?.fire && weakSay ? G.nextTask({ ...s, pipe: pipeNow() }, { weak: weakSay }).text : nudge(rec.miss, { ...s, pipe: pipeNow() })?.tell ?? G.nextTask({ ...s, pipe: pipeNow() }, { reach: i >= 0 ? i : null, weak: weakSay }).text; zoneLit = i >= 0 && !press && s.friends.length && s.pipe.length >= Math.min(s.friends.length, G.slotsOf(s)) ? i : null; } else if (mode === 'yard') t = weakSay ? G.nextTask({ ...s, friends: ['piglets'], pipe: ['piglets', 'owl', 'bat', 'frog'] }, { weak: weakSay }).text : S && S.water < 0.05 ? 'タンクの水が なくなった' : 'よごれた所を、押しつづけて洗おう'; else if (mode === 'night') t = '日が くれた。タンクに水をためよう'; else if (mode === 'finale') t = `${MOUNTAINS[s.mountain].truth}が 目をさました`; else t = 'ぴかぴか！'; if (t !== lastSay) { lastSay = t; $('#say span').textContent = t; } }
+function showInfo(id, isNew = false) { info = id; const el = $('#info'); if (!id) { el.hidden = true; return; } const f = FRIENDS[id]; el.innerHTML = `<img alt="" src="${faceOf(id)}"><h3>${f.fx}<small>${f.name}</small></h3><p>${f.say}</p>`; el.hidden = false; const r = el.getBoundingClientRect(); const p = bar.pos(id); el.style.left = `${Math.max(8, Math.min(innerWidth - r.width - 8, p.x - 60))}px`; el.style.top = `${innerHeight - stage.panel - r.height - 10}px`; if (isNew) play('press'); }
+
+// ---- 毎コマ ----
+function frame(ms) {
+  menuTick(ms); if (freeze) return; const dt = Math.min(0.05, ms / 1000); clock += dt; if (!document.hidden) { rec.playSec += dt; tune.tick(); }
+  for (const a of [...after]) { a.t -= dt; if (a.t <= 0) { after.splice(after.indexOf(a), 1); a.fn(); } }
+  duskNow += (duskTo - duskNow) * Math.min(1, dt * 4); weakT -= dt; if (weakT < 0) weakSay = null;
+  const can = S && (mode === 'valley' || mode === 'yard') && !dialogOpen(); const fire = can && press && S.water > 0;
+  if (can) { const busy = !S.wall || fire || S.drops.length || S.queue.length; if (busy) { acc += dt; let guard = 0; while (acc >= DT && guard++ < 5 && S) { acc -= DT; if (n % G.HOLD === 0) { const c = G.encode(aim.x, aim.y, press && S.water > 0); code(c); S.now = G.decode(c); if (S.now) S.keep = S.now; } n++; step(S, S.keep ?? { x: 640, y: 330 }, !!S.now); stage.read(S); sounds(S); ends(); } } if (S) { stage.peel(S); stage.flush(S, dt); } }
+  if (ghost && ghostT > 0 && !fire) { ghostT -= dt; for (let i = 0; i < 2 && i < dt / DT; i++) { if (ghost.n % 20 === 0) ghost.aim2 = aimAt(ghost, ghost.aimer); if (ghostT > 0.35) step(ghost, ghost.aim2, true); else step(ghost, ghost.aim2, false); for (const e of ghost.ev) if (e.k === 'pop') stage.event(e, ghost); } } else ghost = null;
+  water(fire ? 1 : 0, S ? Math.min(1, Math.log10(1 + (rate || 1)) / 7) : 0); estStep(); if (mode !== 'title') say();
+  const want = s && mode !== 'title' ? 0.82 * (s.zones.filter((h) => h > 0).length / s.zones.length) : 0.5; mudA += (want - mudA) * Math.min(1, dt * 1.5);
+  stage.draw({ sim: S && !(S.wall && mode === 'finale') ? S : null, ghost: ghostT > 0 && !fire ? ghost : null, aim: fire ? aim : ghost && ghostT > 0 ? ghost.aim2 ?? aim : aim, fire: fire || (ghost && ghostT > 0.35), water: S?.water ?? s?.water ?? G.TANK, tank: G.TANK, mudA, dusk: duskNow, wake: mode === 'finale' ? 1 : 0, zoneLit: mode === 'valley' ? zoneLit : null, glad: mode === 'glad' || mode === 'finale', sleep: mode === 'night', before: mode === 'title' ? drawTitle : drawKids }, dt);
+}
+function sounds(sim) { let hit = 0; let pop = 0; for (const e of sim.ev) { if (e.k === 'hit') { hit = Math.max(hit, Math.log10(1 + e.v)); if (e.weak) { weakSay = e.weak; weakT = 1.6; } else if (weakSay && e.b.trait === weakSay) weakSay = null; } if (e.k === 'pop') pop++; } if (pop) play('pop', pop); else if (hit && sim.n % 4 === 0) play(weakSay ? 'weak' : 'hit', hit); }
+function ends() { if (!S) return; if (S.wall) { const i = S.foes.findIndex((b, k) => b.hp <= 0 && s.zones[k] > 0); if (i >= 0) { cleanZone(i); return; } } else if (S.over === 'clean') { cleanKid(S.place); return; } if (S.over === 'dry') { persist(); const was = S.wall; commit(); if (!was) { later(500, () => { valley(); night(); }); mode = 'glad2'; } else { startSim('mountain'); night(); } } }
+
+// ---- 押した所 ----
+const cv = $('#stage');
+const point = (e) => { const p = stage.toWorld(e.clientX, e.clientY); aim = { x: Math.max(0, Math.min(992, p.x)), y: Math.max(0, Math.min(470, p.y)) }; };
+cv.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; wake(); cv.setPointerCapture(e.pointerId); point(e); press = true; showInfo(null); });
+addEventListener('pointermove', (e) => { if (e.target === cv || press) point(e); });
+for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(k, () => { press = false; }); addEventListener('blur', () => { press = false; });
+const cov = $('#cover'); cov.addEventListener('pointerdown', (e) => { wake(); cov.setPointerCapture(e.pointerId); cover.last = null; cover.on = true; rub(e.clientX, e.clientY); play('wash'); }); cov.addEventListener('pointermove', (e) => { if (cover?.on) { rub(e.clientX, e.clientY); if (Math.random() < 0.14) play('wash'); } }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) cov.addEventListener(k, () => { if (cover) cover.on = false; });
+addEventListener('keydown', (e) => { if (dialogOpen()) return; if (mode === 'title' && cover && !cover.off && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); wake(); uncover(); } else if (e.key === 'Escape' && mode === 'yard') act('back'); else if (e.key === 'Escape') showInfo(null); });
+const bar = new PipeBar($('#bar'), { change: repipe, tap: (id) => { if (id === info) showInfo(null); else showInfo(id); } });
+
+function act(a) {
+  if (a === 'help') openGlossary(info ? `f:${info}` : 'cycle', null, { met: rec.met }); else if (a === 'settings') openSettings(); else if (a === 'back') { if (mode === 'yard') { commit(); persist(); valley(); if (s.water < 0.05) night(); } } else if (a === 'title') title(); else if (a === 'resume') { $('#soaps').innerHTML = ''; runResume(s); day0 = now(); valley(); if (s.water < 0.05) night(); } else if (a.startsWith('start:')) { const i = Number(a.slice(6)); if (s && !s.over && mode === 'title' && s.day > 1 && armed !== a) { armed = a; const b = document.querySelector(`[data-act="${a}"] small`); if (b) b.textContent = 'もう一度押すと、はじめから'; later(3000, () => { armed = ''; }); return; } armed = ''; $('#banner').hidden = true; fresh = null; stage.masks.clear(); begin(i); } else if (a.startsWith('go:') && mode === 'valley' && !press) { const id = a.slice(3); if (S.water > 0.05 && G.present(s).includes(id)) yard(id); }
+}
+let armed = '';
+document.addEventListener('click', (e) => { const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; wake(); const a = el.dataset.act; if (!a.startsWith('fr:') && el.tagName === 'BUTTON') play('press'); act(a); });
 
 function openSettings() {
-  openDialog({
-    title: '設定',
-    kind: 'settings',
-    body: (el) => {
-      el.innerHTML = `
-        <label><span>効果音の大きさ</span><input type="range" min="0" max="1" step="0.05" value="${settings.volume}" data-act="volume"></label>
-        <label><span>流れる音の大きさ</span><input type="range" min="0" max="1" step="0.05" value="${settings.bgm}" data-act="bgm"></label>
-        <label><span>音を切る</span><input type="checkbox" ${settings.mute ? 'checked' : ''} data-act="mute"></label>
-        <div><span>保存</span><button data-act="export">書き出す</button><button data-act="import">読み込む</button></div>
-        <textarea data-io rows="3" placeholder="書き出した文字列"></textarea>
-        <div><span>操作の記録</span><button data-act="playlog">書き出す</button></div>
-        <div><span>初めから</span><button data-act="reset">消して始める</button></div>
-        <p>版 ${VERSION}</p>`;
-      const io = el.querySelector('[data-io]');
-      el.querySelector('[data-act=volume]').addEventListener('input', (e) => { settings.volume = Number(e.target.value); setAudio(settings); saveSettings(settings); });
-      el.querySelector('[data-act=bgm]').addEventListener('input', (e) => { settings.bgm = Number(e.target.value); setAudio(settings); saveSettings(settings); });
-      el.querySelector('[data-act=mute]').addEventListener('change', (e) => { settings.mute = e.target.checked; setAudio(settings); saveSettings(settings); });
-      el.querySelector('[data-act=export]').addEventListener('click', () => { io.value = exportText(s); io.select(); });
-      el.querySelector('[data-act=import]').addEventListener('click', () => {
-        try { s = importText(io.value); runResume(s); persist(); render(); closeDialog('import'); } catch (err) { io.value = ''; io.placeholder = err.message; }
-      });
-      el.querySelector('[data-act=playlog]').addEventListener('click', exportPlaylog);
-      const reset = el.querySelector('[data-act=reset]');
-      let armed = -1e9; // 初めを 0 にすると、読み込んでから3秒以内は1回で効いてしまう（Tiltbox Knight 1.0.1）
-      reset.addEventListener('click', () => {
-        if (performance.now() - armed > 3000) { armed = performance.now(); reset.textContent = 'もう一度押すと消える'; return; }
-        wipe(); fresh(); persist(); render(); closeDialog('reset');
-      });
-    },
-  });
+  openDialog({ title: '設定', kind: 'settings', body: (el) => {
+    el.innerHTML = `<label><span>効果音の大きさ</span><input type="range" min="0" max="1" step="0.05" value="${settings.volume}" data-act="volume"></label><label><span>曲と水の音</span><input type="range" min="0" max="1" step="0.05" value="${settings.bgm}" data-act="bgm"></label><label><span>音を切る</span><input type="checkbox" ${settings.mute ? 'checked' : ''} data-act="mute"></label>
+      <div class="row"><span>はじめの絵</span><button class="soap blue mini" data-act="to-title">もどる</button></div><div class="row"><span>保存</span><button class="soap mini" data-act="export">書き出す</button><button class="soap mini" data-act="import">読み込む</button></div><textarea data-io rows="2" placeholder="書き出した文字列"></textarea><div class="row"><span>操作の記録</span><button class="soap mini" data-act="playlog">書き出す</button></div><div class="row"><span>ぜんぶ消す</span><button class="soap mini" data-act="reset">消して始める</button></div>
+      <p>洗った子 ${num(rec.counts.kids ?? 0)}匹　一番の1つぶ ${big(rec.max.drop ?? 0)}　遊んだ時間 ${time(rec.playSec)}　版 ${VERSION}</p>`;
+    const io = el.querySelector('[data-io]'); const on = (k, ev, fn) => el.querySelector(`[data-act="${k}"]`).addEventListener(ev, fn);
+    on('volume', 'input', (e) => { settings.volume = Number(e.target.value); setAudio(settings); saveSettings(settings); }); on('bgm', 'input', (e) => { settings.bgm = Number(e.target.value); setAudio(settings); saveSettings(settings); }); on('mute', 'change', (e) => { settings.mute = e.target.checked; setAudio(settings); saveSettings(settings); });
+    on('to-title', 'click', () => { closeDialog('title'); persist(); title(); }); on('export', 'click', () => { if (s) { io.value = exportText(s); io.select(); } }); on('import', 'click', () => { try { s = importText(io.value); S = null; stage.masks.clear(); runResume(s); persist(); closeDialog('import'); $('#cover').hidden = true; $('#banner').hidden = true; if (s.over) { stage.enterValley(); finale(); } else valley(); } catch (err) { io.value = ''; io.placeholder = err.message; } }); on('playlog', 'click', exportPlaylog);
+    const reset = el.querySelector('[data-act=reset]'); let at = -1e9; reset.addEventListener('click', () => { if (performance.now() - at > 3000) { at = performance.now(); reset.textContent = 'もう一度押すと消える'; return; } wipe(); s = null; S = null; rec = { ...rec, best: {}, met: [], open: 0, counts: {}, max: {}, laps: [], miss: {} }; persistRec(); closeDialog('reset'); title(); });
+  } });
 }
+function persistRec() { if (!TEST) saveRecords(rec); }
 
-document.addEventListener('click', (e) => {
-  const el = e.target.closest('[data-act]');
-  if (!el || el.disabled) return;
-  wake();
-  const a = el.dataset.act;
-  if (a.startsWith('act:')) doAct(a.slice(4));
-  else if (a === 'help') openGlossary();
-  else if (a === 'settings') openSettings();
-});
+// ---- 確かめの場面 ----
+const mid = (k, over = {}) => { const f = ['piglets', 'fugu', 'octopus', 'owl', 'hedgehog', 'squirrel', 'flamingo', 'hummingbird', 'parrot', 'elephant', 'bat', 'chameleon', 'turtle', 'skunk', 'sardines', 'monkey', 'frog', 'polarbear', 'kangaroo', 'woodpecker'].slice(0, k); const g = G.newGame(3); return { ...g, friends: f, ...over }; };
+const at = (st, fn) => { s = st; rec.met = [...s.friends]; $('#cover').hidden = true; $('#banner').hidden = true; after = []; duskNow = duskTo = 0; press = false; fresh = null; stage.masks.clear(); stage.hill = null; mudA = 0.82 * (s.zones.filter((h) => h > 0).length / s.zones.length); valley(); fn?.(); };
+scene('start', '始まり（泥の画面）', () => { s = null; title(); });
+scene('title', '題名（泥が落ちた後）', () => { s = null; title(); cover.off = true; $('#cover').hidden = true; titleSoaps(); });
+scene('first', '1日目の景色', () => at(G.newGame(1)));
+scene('play', '遊んでいる所', () => at(mid(6, { day: 4, water: 31, pipe: ['owl', 'fugu', 'piglets', 'octopus'], zones: [0, 4200, 50000, 400000, 2500000, 20000000] })));
+scene('yard', '1匹を洗う', () => at(mid(6, { day: 4, water: 31, pipe: ['owl', 'fugu', 'piglets', 'octopus'], zones: [0, 4200, 50000, 400000, 2500000, 20000000] }), () => yard(G.present(s)[0])));
+scene('yard1', '初めの子を洗う', () => at(G.newGame(1), () => yard('piglets')));
+scene('late', '管が長い', () => at(mid(17, { day: 9, water: 22, pipe: ['turtle', 'flamingo', 'owl', 'elephant', 'hummingbird', 'parrot', 'fugu', 'octopus', 'squirrel'], zones: [0, 0, 0, 0, 1300000, 20000000] })));
+scene('full', '管が10個・仲間20匹', () => at(mid(20, { day: 12, water: 12, pipe: ['turtle', 'flamingo', 'owl', 'elephant', 'hummingbird', 'parrot', 'fugu', 'octopus', 'squirrel', 'bat'], zones: [0, 0, 0, 0, 0, 9000000] })));
+scene('rabbit', 'ふたご山', () => at({ ...mid(3, { pipe: ['piglets', 'fugu'] }), mountain: 1, zones: MOUNTAINS[1].zones.map((z) => z.hp) }));
+scene('whale', 'しおふき山', () => at({ ...mid(9, { pipe: ['piglets', 'fugu'], day: 6 }), mountain: 2, zones: MOUNTAINS[2].zones.map((z, i) => (i < 3 ? 0 : z.hp)) }));
+scene('info', '説明の札', () => { SCENES.play.setup(); showInfo('octopus'); });
+scene('night', '夜', () => { SCENES.play.setup(); duskNow = duskTo = 1; mode = 'night'; $('#herd').innerHTML = ''; banner('5日目', 'お祭りまで あと7日', 0, true); });
+scene('end', '正体が起きる', () => { at(mid(12, { day: 10, won: 10, over: true, zones: [0, 0, 0, 0, 0, 0] })); finale(); });
+scene('help', '遊び方と仲間帳', () => { SCENES.play.setup(); return () => openGlossary('cycle', null, { met: rec.met }); });
+scene('settings', '設定', () => { SCENES.play.setup(); return () => openSettings(); });
+window.__go = (name) => { closeDialog('go'); SCENES[name].setup()?.(); };
+window.__dbg = () => ({ mode, water: S?.water ?? s?.water, day: s?.day, friends: s?.friends, pipe: pipeNow(), zones: s?.zones, drops: S?.drops.length, foes: S?.foes.map((b) => ({ x: b.x, y: b.y, hp: b.hp, px: b.zone ? stage.toPx(b.els[0][0], b.els[0][1]) : stage.toPx(b.x + b.cs[0][0] * (b.dir ?? 1), b.y + b.cs[0][1]) })), est, rate });
+window.__tick = (sec) => { for (let i = 0; i < sec * 60; i++) frame(1000 / 60); };
+window.__freeze = (v) => { freeze = v; };
 
 // ---- 始める ----
-let after = null;
-if (TEST && SCENES[SCENE]) { after = SCENES[SCENE].setup() ?? null; runResume(s); }
-render();
-after?.();
-if (!TEST) startPlaylog();
-startMenu(); // 窓の中は、矢印キーとコントローラーで動く。題名やメニューの画面も動かすなら { on } を渡す（menu.js）
-window.__scenes = Object.entries(SCENES).map(([name, v]) => ({ name, note: v.note }));
-window.__ready = true;
-
-let saveIn = 5000;
-loop((dt) => {
-  if (document.hidden) return;
-  menuTick(dt);
-  rec.playSec += dt / 1000;
-  saveIn -= dt;
-  if (saveIn <= 0) { saveIn = 5000; if (!TEST) saveRecords(rec); }
-});
+function size() { stage.fit(); bar.layout(innerWidth, stage.panel); const so = $('#soaps'); so.style.bottom = `${stage.panel + 20}px`; if (s || mode === 'title') stage.setHill(s?.mountain ?? 0, s && !s.over ? s.zones : s?.over ? s.zones : MOUNTAINS[0].zones.map((z) => z.hp)); if (stage.scene === 'yard' && S && !S.wall) stage.enterYard(S.place, S.foes.map((b) => b.hp / b.max)); placeKids(); if (mode === 'title' && cover && !cover.off) makeCover(); if (info) showInfo(info); }
+if (s && !s.over) runResume(s);
+title(); size(); addEventListener('resize', size);
+if (TEST && SCENES[SCENE]) { const f = SCENES[SCENE].setup(); f?.(); }
+if (!TEST) startPlaylog(); startMenu({ on: () => (document.body.dataset.screen === 'title' || document.body.dataset.screen === 'finale' ? $('#soaps') : null) });
+window.__scenes = Object.entries(SCENES).map(([name, v]) => ({ name, note: v.note })); window.__ready = true;
+let saveIn = 5000; loop((ms) => { frame(ms); saveIn -= ms; if (saveIn <= 0) { saveIn = 5000; persistRec(); } });
+addEventListener('pagehide', () => { if (S && !TEST && mode !== 'title') { commit(); persist(); } });

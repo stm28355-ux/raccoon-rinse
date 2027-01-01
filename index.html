@@ -6,10 +6,19 @@
 <title>どろ山まるあらい Raccoon Rinse</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<!-- 仮の画面。骨組み（どこに何を置くか）は入れていない。docs/plan.md の「画面の顔」を決めてから、ここに描く。
-     決めたら data-face に一言を書く（none のまま 0.2.0 に上げるとテストが止める） -->
-<body data-screen="start" data-face="none">
-<div id="app"></div>
+<body data-screen="title" data-face="泥の中から出てくる水彩の景色と、土の中を通るガラスの管">
+<div id="app">
+  <canvas id="stage"></canvas>
+  <div id="say" aria-live="polite"><span></span></div>
+  <div id="days" aria-label="お祭りまでの日"></div>
+  <div id="herd"></div>
+  <div id="bar"></div>
+  <div id="info" hidden></div>
+  <div id="soaps"></div>
+  <div id="corner"><button class="soap mini" data-act="help">遊び方</button><button class="soap mini" data-act="settings">設定</button></div>
+  <div id="banner" hidden></div>
+  <canvas id="cover" hidden></canvas>
+</div>
 <div id="dialog-root"></div>
 <script type="module" src="src/ui/main.js"></script>
 </body>
