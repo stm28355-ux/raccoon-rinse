@@ -173,7 +173,7 @@ scene('yard', '1匹を洗う', () => at(mid(6, { day: 4, water: 31, pipe: ['owl'
 scene('yard1', '初めの子を洗う', () => at(G.newGame(1), () => yard('piglets')));
 scene('late', '管が長い', () => at(mid(17, { day: 9, water: 22, pipe: ['turtle', 'flamingo', 'elephant', 'hummingbird', 'parrot', 'octopus'], zones: hp(0, 0, 0, 0, 0.5) })));
 scene('over', 'お祭りの後', () => at(mid(20, { day: 13, water: 40, pipe: ['owl', 'fugu', 'octopus'], zones: hp(0, 0, 0, 0, 0.6) })));
-scene('full', '管が一番長い（8つ）・仲間20匹', () => at(mid(20, { day: 10, water: 12, pipe: ['turtle', 'flamingo', 'elephant', 'hummingbird', 'parrot', 'octopus', 'squirrel', 'bat'], zones: hp(0, 0, 0, 0, 0, 0.3) })));
+scene('full', '管が一番長い（8つ）・仲間20匹', () => at(mid(20, { day: 10, water: 12, pipe: ['elephant', 'piglets', 'kangaroo', 'octopus', 'chameleon', 'bat', 'sardines', 'squirrel'], zones: hp(0, 0, 0, 0, 0, 0.3) })));
 scene('rabbit', 'ふたご山', () => at({ ...mid(3, { pipe: ['piglets', 'fugu'] }), mountain: 1, zones: MOUNTAINS[1].zones.map((z) => z.hp) }));
 scene('whale', 'しおふき山', () => at({ ...mid(9, { pipe: ['piglets', 'fugu'], day: 6 }), mountain: 2, zones: MOUNTAINS[2].zones.map((z, i) => (i < 3 ? 0 : z.hp)) }));
 scene('info', '説明の札', () => { SCENES.play.setup(); showInfo('octopus'); });
