@@ -29,7 +29,7 @@ export const isSave = (o) => o?.v === SAVE_VERSION && like(o, newGame()) && !!MO
 
 export const isOver = (s) => s.over;
 export const zonesDone = (s) => s.zones.filter((h) => h <= 0).length;
-export const slotsOf = (s) => Math.min(10, 3 + zonesDone(s) + Math.floor(s.friends.length / 4));
+export const slotsOf = (s) => 3 + zonesDone(s); // 管は、山の所を1つ洗い切るたびに1つのびる（仲間は余るので、どれを入れるかを選ぶ）
 export const present = (s) => s.order.filter((id) => !s.friends.includes(id)).slice(0, PRESENT);
 export const order20 = (s) => s.order;
 // 天気：3日目から、種で決まる（同じ天気は続かない）。お祭りの後も続く
