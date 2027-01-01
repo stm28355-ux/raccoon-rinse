@@ -20,8 +20,8 @@ export const FRIENDS = {
   fugu: { name: 'ふぐ', fx: 'あわ玉', kind: 'seed', p: 1.4, soap: true, seed: { v: 430, g: 90, r: 15, life: 2.2 }, say: 'あわに右の物を全部入れて飛ばす。はじけると出る', trait: 'mud', hp: 2000, move: 'puff', body: [[0, -44, 38]] },
   owl: { name: 'ふくろう', fx: '追いかけ', kind: 'mod', homing: true, p: 1.2, say: '右の水が、よごれた子を追いかける', trait: 'mud', hp: 2800, move: 'glide', body: [[0, -40, 34]] },
   octopus: { name: 'たこ', fx: '八方', kind: 'mod', fan: A8, p: 0.7, say: '右の水が、8つの向きへ分かれる', trait: 'mud', hp: 3800, move: 'sway', body: [[0, -52, 40]] },
-  hummingbird: { name: 'はちどり', fx: 'はや打ち', kind: 'mod', pump: 1.5, p: 1, say: 'ポンプが、1.5倍はやくなる', trait: 'mud', hp: 5000, move: 'dart', body: [[0, -16, 22]] },
-  hedgehog: { name: 'はりねずみ', fx: 'つらぬき', kind: 'mod', pierce: 3, p: 0.8, say: '右の水が、つらぬいて3回当たる', trait: 'mud', hp: 6500, move: 'curl', body: [[0, -28, 32]] },
+  hummingbird: { name: 'はちどり', fx: 'はや打ち', kind: 'mod', pump: 1.8, p: 1, say: 'ポンプが、1.8倍はやくなる', trait: 'mud', hp: 5000, move: 'dart', body: [[0, -16, 22]] },
+  hedgehog: { name: 'はりねずみ', fx: 'つらぬき', kind: 'mod', pierce: 3, p: 1, say: '右の水が、つらぬいて3回当たる', trait: 'mud', hp: 6500, move: 'curl', body: [[0, -28, 32]] },
   flamingo: { name: 'フラミンゴ', fx: '一本立ち', kind: 'mod', single: 3, p: 1, say: '水がまだ1本なら、右が3倍強くなる', trait: 'mud', hp: 12000, move: 'brolly', body: [[0, -92, 30], [0, -50, 16]] },
   squirrel: { name: 'りす', fx: 'ためこみ', kind: 'mod', perPass: 0.2, p: 1, say: '通ってきた仲間1匹ごとに、右が2わり強くなる', trait: 'dry', hp: 18000, move: 'hide', body: [[0, -28, 28]] },
   parrot: { name: 'おうむ', fx: 'くり返し', kind: 'echo', p: 1, say: '右にある物を、もう1回くり返す', trait: 'dry', hp: 30000, move: 'glide', body: [[0, -34, 30]] },
@@ -34,7 +34,7 @@ export const FRIENDS = {
   chameleon: { name: 'カメレオン', fx: 'まねっこ', kind: 'copy', p: 1, say: '左どなりの仲間と、同じ事をする', trait: 'oil', hp: 420000, move: 'fade', body: [[0, -30, 36]] },
   monkey: { name: '温泉ざる', fx: 'おゆ', kind: 'mod', hot: true, p: 1.3, say: '右の水がお湯になり、ねばねばをとかす', trait: 'sticky', hp: 600000, move: 'hop', body: [[0, -36, 34]] },
   sardines: { name: 'いわしの群れ', fx: '大ぜい', kind: 'mod', crowd: 0.5, p: 1, say: '水のつぶが多いほど、右が強くなる', trait: 'oil', hp: 800000, move: 'school', n: 9, body: [[0, 0, 15]] },
-  polarbear: { name: 'しろくま', fx: 'こおり', kind: 'mod', frost: true, p: 1.1, say: '右の水が、当たった子をこおらせて止める', trait: 'sticky', hp: 1100000, move: 'brolly', body: [[0, -66, 58]] },
+  polarbear: { name: 'しろくま', fx: 'こおり', kind: 'mod', frost: true, p: 1.3, say: 'こおらせて止める。こおると、6わり多く落ちる', trait: 'sticky', hp: 1100000, move: 'brolly', body: [[0, -66, 58]] },
   kangaroo: { name: 'カンガルー', fx: 'ふくろ玉', kind: 'seed', p: 2.2, pump: 0.85, seed: { v: 760, g: 620, r: 18, life: 2.4 }, say: '重い玉に右の物を全部入れて投げる。中は2.2倍', trait: 'dry', hp: 1500000, move: 'hop', body: [[0, -62, 44]] },
 };
 export const IDS = Object.keys(FRIENDS);

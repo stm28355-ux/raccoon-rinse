@@ -20,7 +20,7 @@ export function rinse(b, per, w, st, sky = null) {
   if (b.trait === 'dry') { b.wet = Math.min(1, Math.max(sky === 'rain' ? 0.5 : 0, b.wet) + Math.min(0.25, w / 16)); k = 0.15 + 1.25 * b.wet; if (b.wet < 0.35) weak = 'dry'; }
   if (sky && SKY[sky].trait === b.trait) k *= 1.5;
   if (st.peck) { b.peck = Math.min(40, b.peck + Math.min(4, w)); k *= 1 + b.peck / 20; }
-  if (b.cold > 0) k *= 1.3;
+  if (b.cold > 0) k *= 1.6;
   if (st.frost) b.cold = 0.9;
   const dmg = per * w * k;
   const done = Math.min(b.hp, dmg);

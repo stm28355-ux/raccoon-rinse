@@ -50,7 +50,7 @@ test('管の決まり：右にある物ぜんぶに効く。向きの数は上�
   const out = (p) => { const l = []; flow(p, 0, START(), [], (o) => l.push(o)); return l; };
   assert.equal(countOf(out(['piglets'])[0].st), 3); assert.ok(Math.abs(countOf(out(['piglets', 'octopus', 'chameleon'])[0].st) - 192) < 1e-6); assert.ok(out(['piglets', 'octopus', 'chameleon'])[0].st.d.length <= MAX_DIR);
   assert.equal(out(['parrot']).length, 2); assert.equal(out(['piglets', 'bat'])[0].st.d.length, 9); assert.equal(out(['fugu', 'octopus'])[0].rest.i, 1);
-  assert.ok(pass(START(), FRIENDS.flamingo, 0).p > 2.9); assert.ok(Math.abs(pass(out(['piglets'])[0].st, FRIENDS.flamingo, 0).p - 0.75) < 1e-9); assert.equal(pumpRate(['hummingbird', 'chameleon']), 5 * 1.5 * 1.5);
+  assert.ok(pass(START(), FRIENDS.flamingo, 0).p > 2.9); assert.ok(Math.abs(pass(out(['piglets'])[0].st, FRIENDS.flamingo, 0).p - 0.75) < 1e-9); assert.equal(pumpRate(['hummingbird', 'chameleon']), 5 * 1.8 * 1.8);
   assert.equal(read(['piglets', 'fugu']).length, 2);
 });
 
