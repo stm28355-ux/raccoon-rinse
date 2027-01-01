@@ -12,13 +12,13 @@ export function startSounds() {
     put: () => { glass(72, 0, 0.26); glass(79, 0.07, 0.24); drip(700, 0.02, 0.14); },
     out: () => { glass(67, 0, 0.2); drip(300, 0.03, 0.16); },
     hit: (n) => { step = (step + 1) % 5; drip(430 + step * 70 + Math.min(500, n * 60), 0, 0.085); },
-    weak: () => noise(0, 0.07, { f: 300, to: 180, vol: 0.12, type: 'lowpass' }),
+    weak: () => { noise(0, 0.1, { f: 900, to: 400, vol: 0.5, type: 'lowpass' }); tone(150, 0, 0.09, { type: 'triangle', vol: 0.2 }); },
     pop: (n) => drip(720 + Math.min(9, n) * 90, 0, 0.16),
     clean: () => { [0, 2, 4, 5, 7, 9].forEach((k, i) => glass(SCALE[k + 2], i * 0.075, 0.3, 0.9)); noise(0.05, 0.5, { f: 2500, to: 7000, vol: 0.07 }); },
     zone: () => { noise(0, 0.9, { f: 240, to: 900, vol: 0.24, type: 'lowpass' }); [0, 4, 7, 5, 9, 12].forEach((k, i) => { glass(SCALE[k], 0.1 + i * 0.11, 0.32, 1.1); glass(SCALE[k] - 12, 0.1 + i * 0.11, 0.18, 1.1); }); },
     night: () => [9, 7, 4, 2, 0].forEach((k, i) => glass(SCALE[k], i * 0.2, 0.2, 1.2)),
     morning: () => [0, 2, 4, 7].forEach((k, i) => glass(SCALE[k + 3], i * 0.11, 0.24, 0.8)),
-    wash: () => noise(0, 0.5, { f: 900, to: 3200, vol: 0.2 }),
+    wash: () => noise(0, 0.5, { f: 900, to: 3200, vol: 0.5 }),
     finale: () => { for (let r = 0; r < 3; r++) [0, 3, 5, 7, 8, 10, 12].forEach((k, i) => glass(SCALE[k], r * 0.9 + i * 0.1, 0.3, 1.2)); noise(0, 1.6, { f: 500, to: 5000, vol: 0.14 }); },
   });
 }
