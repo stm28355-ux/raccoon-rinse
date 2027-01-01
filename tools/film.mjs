@@ -46,7 +46,7 @@ try {
   const ch = Math.round((cw * H) / W);
   const q = await attach(conn, (await conn.send('Target.createTarget', { url: 'about:blank', newWindow: true })).targetId);
   await q.send('Emulation.setDeviceMetricsOverride', { width: cols * (cw + 6), height: Math.ceil(shots.length / cols) * (ch + 24), deviceScaleFactor: 1, mobile: false });
-  await q.evaluate(`document.body.style.cssText = 'margin:0;font:13px sans-serif;display:grid;grid-template-columns:repeat(${cols},${cw}px);gap:4px 6px'; document.body.innerHTML = ${JSON.stringify(shots.map(([t, d]) => `<div>${(t / 1000).toFixed(1)}秒<br><img style="display:block;width:${cw}px;height:${ch}px" src="data:image/jpeg;base64,${d}"></div>`).join(''))}; Promise.all([...document.images].map((i) => i.decode())).then(() => 1)`);
+  await q.evaluate(`document.body.style.cssText = 'margin:0;font:13px sans-serif;display:grid;grid-template-columns:repeat(${cols},${cw}px);gap:4px 6px'; document.body.innerHTML = ${JSON.stringify(shots.map(([t, d]) => `<div>${(t / 1000).toFixed(1)}秒<br><img style="display:block;width:${cw}px;height:${ch}px" src="data:image/jpeg;base64,${d}"></div>`).join(''))}; Promise.all([...document.images].map((i) => i.complete || new Promise((r) => { i.onload = i.onerror = r; }))).then(() => 1)`);
   writeFileSync(out, Buffer.from((await q.send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
   console.log(`続き写真 ${shots.length} 枚：${out}`);
 } finally { await conn.close(); server.close(); }

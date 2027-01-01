@@ -70,9 +70,10 @@ body[data-screen="finale"] #soaps { bottom: calc(var(--panel) * .5 - 30px) !impo
 #info:not(.low) { left: 50%; top: 116px; translate: -50% 0; } .zt .sky, .tag .sky { width: 13px; height: 14px; vertical-align: -2px; margin-right: 3px; }
 @media (max-height: 430px) { #info:not(.low) { left: auto; right: 6px; top: 68px; translate: none; width: 256px; min-height: 0; padding: 7px 10px 8px 56px; } #info:not(.low) img { width: 40px; height: 40px; left: 8px; top: 8px; } #info:not(.low) h3 { font-size: 16px; } #info:not(.low) h3 small { font-size: 12px; } #info:not(.low) p { font-size: 13px; } }
 #banner { position: absolute; left: 50%; top: 36%; translate: -50% -50%; z-index: 7; text-align: center; pointer-events: none; font-size: clamp(26px, 5vw, 62px); color: #fff; -webkit-text-stroke: 10px #4b3a7a; paint-order: stroke fill; line-height: 1.15; white-space: nowrap; } #banner small { display: block; font-size: .5em; -webkit-text-stroke-width: 7px; }
-body[data-screen="finale"] #banner { top: auto; bottom: calc(var(--panel) + 12px); translate: -50% 0; } body[data-screen="finale"] #bar { visibility: hidden; } body[data-screen="finale"] .fr { visibility: hidden; }
+body[data-screen="finale"] #banner { top: auto; bottom: calc(var(--panel) + 10px); left: 40%; translate: -50% 0; font-size: clamp(24px, 3.7vw, 62px); }
+@media (max-width: 620px) { body[data-screen="finale"] #banner { top: 21%; bottom: auto; left: 50%; font-size: 6.4vw; } } body[data-screen="finale"] #bar { visibility: hidden; } body[data-screen="finale"] .fr { visibility: hidden; }
 #banner.sun { -webkit-text-stroke-color: #d9682f; }
-body[data-screen="title"] :is(#herd, #say, #days, #corner), body[data-screen="title"] .extra { visibility: hidden; }
+body[data-screen="title"] :is(#herd, #say, #days, #corner), body[data-screen="title"] .extra, body[data-screen="finale"] #say { visibility: hidden; }
 
 /* 窓：水彩紙と泡 */
 .dlg-back { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(90,140,160,.4); }
