@@ -43,5 +43,7 @@ export class Mud {
     const l = this.cells.filter((c) => c.on && c.zone === zone); if (!l.length) return null; const mx = l.reduce((a, c) => a + c.x, 0) / l.length; const my = l.reduce((a, c) => a + c.y, 0) / l.length;
     const at = l.reduce((a, c) => ((c.x - mx) ** 2 + (c.y - my) ** 2 < (a.x - mx) ** 2 + (a.y - my) ** 2 ? c : a)); this.spots[zone] = { n, at }; return at;
   }
+  // 残っている泥の、真ん中と広がり [x, y, 横の半分, 縦の半分]
+  spread(zone) { const at = this.spot(zone); if (!at) return null; const n = this.gone[zone]; this.wide ??= {}; if (this.wide[zone]?.n === n) return this.wide[zone].at; const l = this.cells.filter((c) => c.on && c.zone === zone && Math.hypot(c.x - at.x, c.y - at.y) < 130); const mx = l.reduce((a, c) => a + c.x, 0) / l.length; const my = l.reduce((a, c) => a + c.y, 0) / l.length; const q = [mx, my, Math.max(30, 1.75 * Math.sqrt(l.reduce((a, c) => a + (c.x - mx) ** 2, 0) / l.length)), Math.max(28, 1.75 * Math.sqrt(l.reduce((a, c) => a + (c.y - my) ** 2, 0) / l.length))]; this.wide[zone] = { n, at: q }; return q; }
   left(zone) { return 1 - (this.gone[zone] ?? 0) / (this.total[zone] || 1); }
 }
