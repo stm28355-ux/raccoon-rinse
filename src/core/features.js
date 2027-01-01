@@ -3,7 +3,8 @@
 const SEED = ['fugu', 'kangaroo', 'frog'];
 const bursts = (p) => p.some((id, i) => SEED.includes(id) && i < p.length - 1);
 export const FEATURES = [
-  { id: 'inside', name: '玉の中に入れる', can: (s) => s.friends.some((id) => SEED.includes(id)) && s.friends.length >= 2, did: (x) => x[0] === 'pipe' && bursts(x[1]), wait: 2, tell: 'あわ玉の右に、仲間を入れてみよう' },
+  { id: 'inside', name: '玉の中に入れる', can: (s) => s.pipe.some((id) => SEED.includes(id)) && !bursts(s.pipe) && s.friends.length >= 2, // 玉の仲間が、管の右はしにいる時だけ言う
+    did: (x) => x[0] === 'pipe' && bursts(x[1]), wait: 2, tell: 'あわ玉の右に、仲間を入れてみよう' },
   { id: 'swap', name: '仲間を入れかえる', can: (s) => s.friends.length > s.pipe.length && s.pipe.length >= 3, did: (x, s) => x[0] === 'pipe' && s.pipe.some((id) => !x[1].includes(id)), wait: 5, tell: '管がいっぱいでも、仲間に重ねると入れかわる' },
 ];
 export function watch(mem, before, input, list = FEATURES) {
