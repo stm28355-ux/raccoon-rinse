@@ -35,9 +35,11 @@ const add = (s, id) => (s.pipe.length < slotsOf(s) ? [...s.pipe, id] : [...s.pip
 const easiest = (s) => present(s).map((id) => [guess(s, id), id]).sort((a, b) => a[0] - b[0])[0][1];
 const zoneNow = (s) => s.zones.findIndex((h) => h > 0);
 
+// いっぱいなら、左はし・右はしと入れかえてみて、画面の「1秒に落ちる量」が上がった時だけ残す
+const trial = (s, id) => { if (s.pipe.length < slotsOf(s)) return [...s.pipe, id]; const z = zoneNow(s); const l = [s.pipe, [...s.pipe.slice(1), id], [...s.pipe.slice(0, -1), id], [id, ...s.pipe.slice(1)]]; return l.map((p) => [measure(s, p, 'mountain', z, 1.5), p]).sort((a, b) => b[0] - a[0])[0][1]; };
 // 人：slip＝ねらいのずれ、fit(s, 場所, 所)＝洗う前の並べ方、go(s)＝行く所
 export const PLAYERS = {
-  まっすぐな人: { slip: 26, late: 1, join: add },
+  まっすぐな人: { slip: 26, late: 1, join: trial },
   全部盛りの人: { slip: 26, late: 1, join: (s) => tune(s.pipe, s.friends, slotsOf(s), shown, 5) },
   '1種類だけの人': { slip: 26, late: 1, join: (s, id) => (s.pipe.length < 3 ? [...s.pipe, id] : s.pipe) },
   押すだけの人: { slip: 60, late: 3, join: (s, id) => (s.pipe.length < slotsOf(s) ? [...s.pipe, id] : s.pipe) },
@@ -46,8 +48,8 @@ export const PLAYERS = {
   はじめての人: { slip: 40, late: 2, join: (s, id, r) => { const p = add(s, id); const i = Math.floor(r * p.length); return [...p.slice(0, -1).slice(0, i), id, ...p.slice(0, -1).slice(i)]; } },
 };
 
-export function playThrough(seed = 1, maxDays = 30, player = 'まっすぐな人', log = null) {
-  const P = PLAYERS[player]; let s = newGame(seed); const segs = []; let r = seed * 77; let u;
+export function playThrough(seed = 1, maxDays = 30, player = 'まっすぐな人', log = null, mountain = 0) {
+  const P = PLAYERS[player]; let s = newGame(seed, mountain); const segs = []; let r = seed * 77; let u;
   const count = (k) => { const g = (segs[s.day - 1] ??= { name: `${s.day}日目`, turns: 0, actions: {} }); g.turns++; g.actions[k] = (g.actions[k] ?? 0) + 1; };
   let guard = 0;
   while (!isOver(s) && s.day <= maxDays && guard++ < 400) {

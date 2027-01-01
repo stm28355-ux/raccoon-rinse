@@ -1,6 +1,0 @@
-<!DOCTYPE html><meta charset="utf-8"><body style="margin:0;background:#dfe9dc"><canvas id="c" width="1500" height="1040"></canvas><script type="module">
-import { DRAW, raccoon } from './src/ui/animals.js'; import { B, drawEyes } from './src/ui/brush.js'; import { FRIENDS } from './src/core/friends.js';
-const c = document.getElementById('c').getContext('2d'); c.fillStyle = '#eaf0dc'; c.fillRect(0, 0, 1500, 1040);
-const ids = Object.keys(FRIENDS); ids.forEach((id, i) => { const x = 130 + (i % 7) * 210, y = 250 + Math.floor(i / 7) * 255; c.save(); c.translate(x, y); c.scale(1.6, 1.6); const b = B(c); DRAW[id](b, { t: 0.6, go: 1, open: true, i: 0, fly: 1 }); drawEyes(c, b.eyes); c.restore(); c.fillStyle = '#543'; c.font = '14px sans-serif'; c.fillText(FRIENDS[id].name, x - 30, y + 24); });
-c.save(); c.translate(130 + 6 * 210, 250 + 2 * 255); c.scale(1.6, 1.6); const b = B(c); raccoon(b, { t: 1, aim: -0.3 }); drawEyes(c, b.eyes); c.restore(); window.__ready = true;
-</script>

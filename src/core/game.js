@@ -19,7 +19,8 @@ function order(seed) {
   const o = l.sort((a, b) => a[0] - b[0]).map((x) => x[1]); // 始めの2匹は決まっている：三つまた（すぐ分かる）と、あわ玉（芯になる）
   return ['piglets', 'fugu', ...o.filter((id) => id !== 'piglets' && id !== 'fugu')];
 }
-export function newGame(seed = 1, mountain = 0) {
+export function newGame(seed = 1, m = 0) {
+  const mountain = m ?? 0;
   return { v: SAVE_VERSION, seed, mountain, day: 1, water: TANK, order: order(seed), friends: [], pipe: [], left: {}, zones: MOUNTAINS[mountain].zones.map((z) => z.hp), over: false, won: 0, sprays: 0, last: null, stats: { sum: 0, best: 0, pump: 0 } };
 }
 const like = (a, b) => b === null || (Array.isArray(b) ? Array.isArray(a) : typeof b === 'object' ? !!a && typeof a === 'object' && Object.keys(b).every((k) => k in a && like(a[k], b[k])) : typeof a === typeof b);
@@ -30,6 +31,7 @@ export const isOver = (s) => s.over;
 export const zonesDone = (s) => s.zones.filter((h) => h <= 0).length;
 export const slotsOf = (s) => Math.min(10, 3 + zonesDone(s) + Math.floor(s.friends.length / 4));
 export const present = (s) => s.order.filter((id) => !s.friends.includes(id)).slice(0, PRESENT);
+export const order20 = (s) => s.order;
 export const coming = (s) => s.order.filter((id) => !s.friends.includes(id)).slice(PRESENT, PRESENT + 2);
 export const mountainLeft = (s) => s.zones.reduce((a, h) => a + Math.max(0, h), 0) / MOUNTAINS[s.mountain].zones.reduce((a, z) => a + z.hp, 0);
 export const canPipe = (s, p) => Array.isArray(p) && p.length <= slotsOf(s) && new Set(p).size === p.length && p.every((id) => s.friends.includes(id));
@@ -76,6 +78,7 @@ export function nextTask(s, { reach = null, weak = null } = {}) {
   if (!s.friends.length) return { text: '子ぶたを押して、洗いに行こう', left };
   if (s.pipe.length < slotsOf(s) && s.friends.length > s.pipe.length) return { text: '仲間を引っぱって、管に入れよう', left };
   if (weak) return { text: { sticky: 'ねばねばは、1つぶを強くすると落ちる', oil: 'あぶらは、せっけんかあわ玉で落ちる', dry: 'かちかちは、つぶの数を当てると落ちる' }[weak], left };
+  if (!present(s).length && reach == null) return { text: `のこりは、山の「${MOUNTAINS[s.mountain].zones.find((z, i) => s.zones[i] > 0).name}」だけ`, left };
   if (reach != null) return { text: `山の「${MOUNTAINS[s.mountain].zones[reach].name}」は、いまの水で落とせる`, left };
   return { text: '好きな子を洗って、仲間をふやそう', left };
 }

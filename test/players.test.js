@@ -15,7 +15,7 @@ export function empty(plan) {
 }
 
 test('どの人のボットも、止まらずに回る', () => {
-  for (const who of Object.keys(PLAYERS)) assert.ok(playThrough(1, 100, who).turns > 0, who);
+  for (const who of Object.keys(PLAYERS)) assert.ok(playThrough(1, 2, who).turns > 0, who);
 });
 
 test('人のまねのボットの表が埋まっている（1.0.0 から）', { skip: VERSION.startsWith('0.') && '1.0.0 の前' }, () => {

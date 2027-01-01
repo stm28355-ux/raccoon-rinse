@@ -1,5 +1,0 @@
-<!DOCTYPE html><meta charset="utf-8"><body style="margin:0;background:#dfe9dc"><canvas id="c" width="1500" height="980"></canvas><script type="module">
-import { paintGiant, HILL } from './src/ui/giants.js'; import { smooth } from './src/ui/brush.js'; import { MOUNTAINS } from './src/core/mountains.js';
-const c = document.getElementById('c').getContext('2d'); c.fillStyle = '#cfe6ee'; c.fillRect(0, 0, 1500, 980);
-['dog', 'rabbit', 'whale'].forEach((id, i) => { c.save(); c.translate(40 + (i % 2) * 740, 30 + Math.floor(i / 2) * 470); c.scale(0.88, 0.95); c.globalAlpha = .25; smooth(c, HILL[id], false); c.closePath(); c.fillStyle = '#8b6242'; c.fill(); c.globalAlpha = 1; paintGiant(c, id, { t: 1, wake: i === 1 ? 0 : 1 }); for (const z of MOUNTAINS[i].zones) for (const [x, y, rx, ry] of z.shape) { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.strokeStyle = 'rgba(255,0,0,.35)'; c.lineWidth = 2; c.stroke(); } c.restore(); }); window.__ready = true;
-</script>

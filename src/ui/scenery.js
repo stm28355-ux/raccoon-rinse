@@ -50,6 +50,6 @@ export function paintSoil(c, w, h, seed = 4) {
   c.strokeStyle = '#d9b98c'; c.lineWidth = 2.4; c.globalAlpha = 0.5; for (let i = 0; i < w / 110; i++) { let x = r() * w; let y = 6; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (r() - 0.5) * 26; y += 8 + r() * 10; c.lineTo(x, y); } c.stroke(); } c.globalAlpha = 1;
   c.fillStyle = '#8cc266'; c.beginPath(); c.moveTo(0, 0); for (let x = 0; x <= w + 12; x += 12) c.lineTo(x, 7 + ((x / 12) % 2) * 5 + r() * 3); c.lineTo(w, 0); c.fill(); c.strokeStyle = '#5f9a4c'; c.lineWidth = 2; c.stroke();
   // 土の中の物：化石・長ぐつ・にんじん
-  c.strokeStyle = '#efe0c0'; c.lineWidth = 3; c.lineCap = 'round'; const [fx, fy] = [w * 0.965, h * 0.72]; c.beginPath(); for (let a = 0; a < 15; a += 0.3) c.lineTo(fx + Math.cos(a) * a * 1.25, fy + Math.sin(a) * a * 1.25); c.stroke();
+  if (w >= 1000) { c.strokeStyle = '#efe0c0'; c.lineWidth = 3; c.lineCap = 'round'; const [fx, fy] = [w * 0.9, h * 0.74]; c.beginPath(); for (let a = 0; a < 15; a += 0.3) c.lineTo(fx + Math.cos(a) * a * 1.25, fy + Math.sin(a) * a * 1.25); c.stroke(); }
   c.save(); c.globalAlpha = 0.9; c.fillStyle = c.createPattern(paper(), 'repeat'); c.fillRect(0, 0, w, h); c.restore(); void PI;
 }

@@ -22,7 +22,7 @@ export class Stage {
     const [w, h] = [innerWidth, innerHeight]; const d = Math.min(1.5, devicePixelRatio || 1); this.w = w; this.h = h; this.d = d;
     this.cv.width = Math.round(w * d); this.cv.height = Math.round(h * d); this.cv.style.width = `${w}px`; this.cv.style.height = `${h}px`;
     const tall = w < h * 0.9; this.panel = tall ? Math.round(clamp(h * 0.36, 230, 330)) : Math.round(clamp(h * 0.262, 118, 236)); const top = h - this.panel;
-    const k = Math.min(top / 440, w / (tall ? 930 : 985)); this.v = { k, ox: w / 2 - (tall ? 512 : 500) * k, oy: top - 436 * k, w, h: top + 4 }; this.bgs.clear(); this.soil = null; this.tint = null; this.hill = null;
+    const k = Math.min(top / 440, w / (tall ? 985 : 1052)); this.tall = tall; this.v = { k, ox: w / 2 - (tall ? 552 : clamp(w / k / 2, 520, 620) > 600 ? 500 : 519) * k, oy: top - 436 * k, w, h: top + 4 }; this.bgs.clear(); this.soil = null; this.tint = null; this.hill = null;
   }
   toWorld(px, py) { return { x: X((px - this.v.ox) / this.v.k), y: (py - this.v.oy) / this.v.k }; } // 画面の点 → 計算の世界
   toPx(x, y) { return { x: this.v.ox + X(x) * this.v.k, y: this.v.oy + y * this.v.k }; }
@@ -45,6 +45,7 @@ export class Stage {
       m.zones.forEach((z, j) => this.hill.mud.to(z.id, zones[j] / z.hp, z.shape[0][0], z.shape[0][1], 1e9));
     }
   }
+  clearHill() { const h = this.hill; if (!h) return; for (const v of [h.mud.top, h.mud.rim]) v.getContext('2d').clearRect(0, 0, v.width, v.height); const l = HILL[this.m.id]; for (let i = 1; i < l.length - 1; i++) this.flakes([{ x: l[i][0], y: l[i][1] }, { x: (l[i][0] + l[i + 1][0]) / 2, y: (l[i][1] + l[i + 1][1]) / 2 }], PUT.x, PUT.y, PUT.k, 'mud'); }
   plant(c, line) { // 山の上の木と家。泥といっしょに落ちる
     const r = ((s) => () => ((s = (s * 16807) % 2147483647) / 2147483647))(53); for (let i = 1; i < line.length - 1; i++) for (let q = 0; q < 3; q++) { const u = q / 3; const x = line[i][0] + (line[i + 1][0] - line[i][0]) * u; const y = line[i][1] + (line[i + 1][1] - line[i][1]) * u + 8 + r() * 16; const s = 0.55 + r() * 0.4; c.strokeStyle = '#5b3d30'; c.lineWidth = 4 * s; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - 20 * s); c.stroke(); c.fillStyle = ['#7c8f4e', '#8d9a55', '#6b7f4a'][(i + q) % 3]; c.strokeStyle = '#4a4a2c'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y - 30 * s, 15 * s, 18 * s, 0, 0, 7); c.fill(); c.stroke(); }
     for (const [x, y] of [[200, 200], [690, 330]]) { c.fillStyle = '#e6d2b0'; c.strokeStyle = '#5b3d30'; c.lineWidth = 2.5; c.fillRect(x, y, 26, 20); c.strokeRect(x, y, 26, 20); c.fillStyle = '#b9563f'; c.beginPath(); c.moveTo(x - 5, y); c.lineTo(x + 13, y - 16); c.lineTo(x + 31, y); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#6b4a3a'; c.fillRect(x + 10, y + 8, 7, 12); }
@@ -63,6 +64,7 @@ export class Stage {
   animal(c, id, key, o, { x, y, face = 1, k = 1, left = 1, alpha = 1, clean = false }) {
     const q = this.v.k * k * this.d * 1.05; this.tmp ??= mk(10, 10); const [W, H] = [Math.ceil(BOX[2] * q), Math.ceil(BOX[3] * q)]; if (this.tmp.width !== W || this.tmp.height !== H) { this.tmp.width = W; this.tmp.height = H; } const t = this.tmp.getContext('2d'); t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, W, H); t.setTransform(q, 0, 0, q, -BOX[0] * q, -BOX[1] * q);
     const b = B(t); DRAW[id](b, o); if (!clean && left > 0) { const m = this.maskOf(key, id); t.globalCompositeOperation = 'source-atop'; t.globalAlpha = 0.96; t.drawImage(m.rim, BOX[0], BOX[1], BOX[2], BOX[3]); t.drawImage(m.top, BOX[0], BOX[1], BOX[2], BOX[3]); t.globalAlpha = 1; t.globalCompositeOperation = 'source-over'; } drawEyes(t, b.eyes, { shut: o.shut, happy: o.happy });
+    if (!clean && left > 0) { this.glow ??= (() => { const v = mk(96, 96); const g = v.getContext('2d'); const q2 = g.createRadialGradient(48, 48, 12, 48, 48, 48); q2.addColorStop(0, 'rgba(255,246,218,.66)'); q2.addColorStop(0.6, 'rgba(255,246,218,.38)'); q2.addColorStop(1, 'rgba(255,246,218,0)'); g.fillStyle = q2; g.fillRect(0, 0, 96, 96); return v; })(); const [gx, gy, gr] = FRIENDS[id].body[0]; const R = (gr * 1.5 + 26) * k; c.globalAlpha = alpha * Math.min(1, left * 2); c.drawImage(this.glow, x + gx * face * k - R, y + gy * k - R, R * 2, R * 2); c.globalAlpha = 1; } // 泥と同じ色の景色でも、形が見えるように
     c.save(); c.globalAlpha = alpha; c.translate(x, y); c.scale(face * k, k); if (o.squash) c.scale(1 + o.squash, 1 - o.squash); c.drawImage(this.tmp, BOX[0], BOX[1], BOX[2], BOX[3]); c.restore();
   }
 

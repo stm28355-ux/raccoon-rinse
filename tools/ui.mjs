@@ -34,7 +34,7 @@ async function page(conn, w, h) { // 入れ物を分けるので、保存がぶ�
   return p;
 }
 async function op(p, o) {
-  await p.open(o.scene); const at = o.steps.flatMap((s) => (typeof s === 'string' ? [s] : [s.from])), watch = [...new Set(at.filter((q) => q[0] !== '@'))]; const before = new Map(); let prev = null, hop = 0, target = 1e9, shift = 0, look = 0, lookAt = '';
+  await p.open(o.scene); const at = o.steps.filter((s) => typeof s === 'string'), watch = [...new Set(at.filter((q) => q[0] !== '@'))]; const before = new Map(); let prev = null, hop = 0, target = 1e9, shift = 0, look = 0, lookAt = '';
   for (const [i, s] of o.steps.entries()) {
     const from = typeof s === 'string' ? s : s.from, a = await p.box(from); if (!a) return { name: o.name, times: o.times, error: `${nameOf(from)} が見つからない` }; if (a.over) return { name: o.name, times: o.times, error: `${nameOf(from)} が、ほかの物にかくれて押せない` };
     if (prev) hop += dist(prev, a); target = Math.min(target, a.w, a.h); for (const q of watch) { const b = await p.box(q); if (b && !before.has(q)) before.set(q, b); }

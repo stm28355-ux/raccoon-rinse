@@ -18,8 +18,8 @@ export function aimAt(S, o) {
 export function measure(s, pipe, place, zone = null, sec = 2.4) {
   const S = newSim({ place, pipe, water: 99, seed: 5, mountain: s.mountain });
   for (const b of S.foes) { b.hp = zone != null && b.i !== zone ? 0 : 1e15; if (b.hp === 0) b.clean = true; }
-  const o = { slip: 10, seed: 3, zone }; let sum = 0;
-  for (let n = 0; n < sec * 60; n++) { if (n % 24 === 0) o.a = aimAt(S, o); step(S, o.a, true); for (const e of S.ev) if (e.k === 'hit') sum += e.v; }
+  const o = { slip: 10, seed: 3, zone }; let sum = 0; let t0 = -1; // 玉は着くまでに間があるので、初めて当たった時から数える
+  for (let n = 0; n < (t0 < 0 ? 150 : t0 + sec * 60); n++) { if (n % 24 === 0) o.a = aimAt(S, o); step(S, o.a, true); for (const e of S.ev) if (e.k === 'hit') { if (t0 < 0) t0 = n; sum += e.v; } }
   return sum / sec;
 }
 // 画面にも出す見込み：いまの管で洗い切るまでの秒

@@ -15,9 +15,9 @@ export function rinse(b, per, w, st) {
   const soapy = st.soap || b.foam > 0;
   if (st.soap) b.foam = 1.6;
   let k = 1; let weak = null;
-  if (b.trait === 'sticky') { const a = b.armor * (st.hot ? 0.2 : 1); const left = Math.max(per * 0.2, per - a); k = left / per; if (k < 0.45) weak = 'sticky'; }
-  if (b.trait === 'oil') { k = soapy ? 1.2 : 0.12; if (!soapy) weak = 'oil'; }
-  if (b.trait === 'dry') { b.wet = Math.min(1, b.wet + Math.min(0.2, w / 70)); k = 0.12 + 1.3 * b.wet; if (b.wet < 0.35) weak = 'dry'; }
+  if (b.trait === 'sticky') { const a = b.armor * (st.hot ? 0.2 : 1); const left = Math.max(per * 0.08, per - a); k = left / per; if (k < 0.45) weak = 'sticky'; }
+  if (b.trait === 'oil') { k = soapy ? 1.2 : 0.08; if (!soapy) weak = 'oil'; }
+  if (b.trait === 'dry') { b.wet = Math.min(1, b.wet + Math.min(0.25, w / 16)); k = 0.15 + 1.25 * b.wet; if (b.wet < 0.35) weak = 'dry'; }
   if (st.peck) { b.peck = Math.min(40, b.peck + Math.min(4, w)); k *= 1 + b.peck / 20; }
   if (b.cold > 0) k *= 1.3;
   if (st.frost) b.cold = 0.9;
@@ -47,7 +47,7 @@ export function newSim({ place, pipe, hp = null, water = 40, seed = 1, mountain 
   return S;
 }
 // ねばねばの厚さ：つぶの強さが、これを大きくこえないと落ちにくい
-export const armorOf = (hp) => Math.round(Math.pow(hp, 0.5) * 0.7);
+export const armorOf = (hp) => Math.round(Math.pow(hp, 0.5) * 0.5);
 
 // 動き方。決まった道すじ＋種つきの乱数
 function move(S, b) {
@@ -94,9 +94,10 @@ function touch(S, d) {
 // 1本の流れから、つぶを出す。満員に近い時は、数をへらして重さに足す（合計は同じ）
 function emit(S, o, x, y, ang) {
   const { st, seed, rest } = o; let dirs = st.d; let w = st.w;
-  const room = Math.max(1, Math.floor((MAX_DROPS - S.drops.length) * (seed ? 0.5 : 0.34)));
+  const have = S.drops.length + (S.wait ?? 0); // まだ動かしていないつぶも数える
+  const room = Math.max(1, Math.floor((MAX_DROPS - have) * (seed ? 0.5 : 0.34)));
   if (dirs.length > room) { const all = dirs.length; dirs = Array.from({ length: room }, (_, i) => dirs[Math.floor((i * all) / room)]); w *= all / room; }
-  if (S.drops.length >= MAX_DROPS * 1.25) return;
+  if (have >= MAX_DROPS * 1.25) return;
   const sh = seed?.seed; const v = sh?.v ?? V;
   for (const a of dirs) {
     const q = ang + a; const far = S.wall ? (o.reach ?? 110) : 0;
@@ -133,7 +134,7 @@ export function step(S, aim, fire) {
   S.aim = aim; S.fire = fire; S.t += DT; S.n++;
   for (const b of S.foes) {
     b.foam = Math.max(0, b.foam - DT); b.cold = Math.max(0, b.cold - DT); b.quiet += DT;
-    b.wet = Math.max(0, b.wet - DT * 0.22); if (b.quiet > 0.5) b.peck = Math.max(0, b.peck - DT * 30);
+    b.wet = Math.max(0, b.wet - DT * 0.25); if (b.quiet > 0.5) b.peck = Math.max(0, b.peck - DT * 30);
     if (!b.zone) move(S, b);
   }
   const dxa = aim.x - NOZZLE.x; const dya = aim.y - NOZZLE.y; const dist = Math.max(40, Math.hypot(dxa, dya));
@@ -151,8 +152,9 @@ export function step(S, aim, fire) {
   if (S.queue.length) { const due = S.queue.filter((q) => q.t <= S.t); if (due.length) { S.queue = S.queue.filter((q) => q.t > S.t); for (const q of due) emit(S, q.o, q.x, q.y, q.ang); } }
   const keep = [];
   const L = S.drops; S.drops = keep; // はじけて出た分は keep に足される
+  S.wait = L.length;
   for (const d of L) {
-    d.age += DT;
+    S.wait--; d.age += DT;
     if (d.st.homing && !S.wall && d.age > 0.05) steer(S, d);
     d.vy += d.g * DT; d.x += d.vx * DT; d.y += d.vy * DT; d.went += Math.hypot(d.vx, d.vy) * DT;
     if (S.wall) { if (wallHit(S, d)) keep.push(d); continue; }

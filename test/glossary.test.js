@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GLOSSARY } from '../src/ui/glossary-data.js';
-import { ACTS } from '../src/core/game.js';
+import { FRIENDS, TRAITS } from '../src/core/friends.js';
 
 const items = GLOSSARY.flatMap((g) => g.items);
 
@@ -16,6 +16,6 @@ test('先頭は遊びのひとまわり', () => {
   assert.equal(items[0].id, 'cycle');
 });
 
-test('行動は全部、用語集にある', () => {
-  for (const a of Object.values(ACTS)) assert.ok(items.some((it) => it.name === a.name), a.name);
+test('仲間とよごれは全部、仲間帳にある', () => {
+  for (const a of [...Object.values(FRIENDS).map((f) => f.fx), ...Object.values(TRAITS).map((t) => t.name)]) assert.ok(items.some((it) => it.name === a), a);
 });
