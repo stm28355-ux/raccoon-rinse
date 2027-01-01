@@ -17,6 +17,7 @@ button:focus { outline: none; } button:focus-visible { outline: 3px solid rgba(2
 /* てるてるぼうず */
 #days { position: absolute; zoom: var(--z); top: 0; right: 10px; display: flex; gap: 2px; height: 58px; padding-top: 7px; border-top: 4px solid #a8744d; }
 #days i { position: relative; width: clamp(15px, 1.75vw, 24px); height: 42px; display: block; font-style: normal; }
+body.tall .extra { bottom: 112px; } body.tall[data-screen="title"] #soaps { bottom: 112px !important; } body.tall #days::before { font-size: 13px; }
 body.tall.day1[data-screen="valley"] #say::after { content: "スマホを横にすると、大きく見える"; position: absolute; left: 0; right: 0; top: calc(100% + 10px); font-size: 13px; text-align: center; color: #fff6e4; -webkit-text-stroke: 3px #7a4a34; paint-order: stroke fill; }
 #days::before { content: attr(data-left); position: absolute; right: calc(100% + 6px); top: 8px; font-size: 16px; white-space: nowrap; color: #fff6e4; -webkit-text-stroke: 4px #7a4a34; paint-order: stroke fill; }
 #days i::before { content: ""; position: absolute; left: 50%; top: -7px; width: 2px; height: 12px; background: #8a6450; }
@@ -78,7 +79,7 @@ body[data-screen="finale"] #soaps { bottom: calc(var(--panel) * .5 - 30px) !impo
 body[data-screen="finale"] #banner { top: auto; bottom: calc(var(--panel) + 10px); left: 40%; translate: -50% 0; font-size: clamp(24px, 3.7vw, 62px); }
 @media (max-width: 620px) { body[data-screen="finale"] #banner { top: 21%; bottom: auto; left: 50%; font-size: 6.4vw; } } body[data-screen="finale"] #bar { visibility: hidden; } body[data-screen="finale"] .fr { visibility: hidden; }
 #banner.sun { -webkit-text-stroke-color: #d9682f; }
-body[data-screen="title"] :is(#herd, #say, #days, #corner), body[data-screen="title"] .extra, body[data-screen="finale"] #say, body[data-screen="fest"] #days { visibility: hidden; }
+body[data-screen="title"] :is(#herd, #say, #days, #corner), body[data-screen="title"] .extra, body[data-screen="finale"] :is(#say, #days), body[data-screen="fest"] #days { visibility: hidden; }
 
 /* 窓：水彩紙と泡 */
 .dlg-back { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(90,140,160,.4); }
