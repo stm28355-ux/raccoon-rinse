@@ -25,6 +25,7 @@ export class Stage {
     const k = Math.min(top / 440, w / (tall ? 1056 : 1052)); this.tall = tall; this.v = { k, ox: w / 2 - (tall ? 516 : clamp(w / k / 2, 520, 620) > 600 ? 500 : 519) * k, oy: top - 436 * k, w, h: top + 4 }; this.bgs.clear(); this.soil = null; this.tint = null; this.hill = null;
   }
   toWorld(px, py) { return { x: X((px - this.v.ox) / this.v.k), y: (py - this.v.oy) / this.v.k }; } // 画面の点 → 計算の世界
+  manPx() { return { x: this.v.ox + MAN.x * this.v.k, y: this.v.oy + (MAN.y - 100) * this.v.k, r: 62 * this.v.k }; } // アライグマの顔の場所
   toPx(x, y) { return { x: this.v.ox + X(x) * this.v.k, y: this.v.oy + y * this.v.k }; }
   bg(kind) { if (!this.bgs.has(kind)) { const mkBg = () => { const v = mk(this.v.w * this.d, this.v.h * this.d); const c = v.getContext('2d'); c.scale(this.d, this.d); paintScene(c, kind, this.v); return v; }; const a = mkBg(); if (this.bgs.size > 4) this.bgs.clear(); this.bgs.set(kind, { a, b: muddy(a) }); } return this.bgs.get(kind); }
 
