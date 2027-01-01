@@ -17,6 +17,7 @@ button:focus { outline: none; } button:focus-visible { outline: 3px solid rgba(2
 /* てるてるぼうず */
 #days { position: absolute; zoom: var(--z); top: 0; right: 10px; display: flex; gap: 2px; height: 58px; padding-top: 7px; border-top: 4px solid #a8744d; }
 #days i { position: relative; width: clamp(15px, 1.75vw, 24px); height: 42px; display: block; font-style: normal; }
+#days::before { content: attr(data-left); position: absolute; right: calc(100% + 6px); top: 8px; font-size: 16px; white-space: nowrap; color: #fff6e4; -webkit-text-stroke: 4px #7a4a34; paint-order: stroke fill; }
 #days i::before { content: ""; position: absolute; left: 50%; top: -7px; width: 2px; height: 12px; background: #8a6450; }
 #days svg { position: absolute; inset: 3px 0 0 0; width: 100%; height: 100%; overflow: visible; }
 #days b { position: absolute; left: 0; right: 0; bottom: 5px; z-index: 1; font-size: 11.5px; text-align: center; color: #4a3340; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
