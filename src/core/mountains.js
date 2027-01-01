@@ -6,7 +6,7 @@ export const toScene = ([x, y, rx, ry]) => [PUT.x + x * PUT.k, PUT.y + y * PUT.k
 const Z = (id, name, trait, hp, els, armor = 0) => ({ id, name, trait, hp, armor, shape: els, els: els.map(toScene).map(([x, y, rx, ry]) => [1000 - x, y, rx, ry]) });
 export const MOUNTAINS = [
   {
-    id: 'dog', name: 'とんがり山', truth: '大きな犬', days: 12, zones: [
+    id: 'dog', name: 'とんがり山', truth: '大きな犬', days: 10, zones: [
       Z('paw', '前あし', 'mud', 1500, [[600, 396, 84, 34]]),
       Z('tail', 'しっぽ', 'dry', 6000, [[88, 268, 76, 84]]),
       Z('belly', 'おなか', 'sticky', 60000, [[330, 372, 170, 58]], 100),
@@ -16,17 +16,17 @@ export const MOUNTAINS = [
     ],
   },
   {
-    id: 'rabbit', name: 'ふたご山', truth: '大きなうさぎ', days: 12, zones: [
+    id: 'rabbit', name: 'ふたご山', truth: '大きなうさぎ', days: 10, zones: [
       Z('foot', '足', 'dry', 3000, [[520, 404, 130, 26]]),
       Z('tail', 'しっぽ', 'oil', 20000, [[78, 348, 66, 62]]),
       Z('back', 'せなか', 'sticky', 250000, [[270, 290, 170, 112]], 260),
       Z('chest', 'むね', 'mud', 5000000, [[500, 338, 104, 50]]),
       Z('face', '顔', 'oil', 60000000, [[520, 232, 112, 84]]),
-      Z('ear', '耳', 'dry', 800000000, [[462, 82, 40, 82], [588, 82, 40, 82]]),
+      Z('ear', '耳', 'dry', 1200000000, [[462, 82, 40, 82], [588, 82, 40, 82]]),
     ],
   },
   {
-    id: 'whale', name: 'しおふき山', truth: '大きなくじら', days: 12, zones: [
+    id: 'whale', name: 'しおふき山', truth: '大きなくじら', days: 10, zones: [
       Z('fin', 'ひれ', 'sticky', 6000, [[420, 398, 96, 34]], 60),
       Z('belly', 'おなか', 'dry', 60000, [[300, 362, 190, 48]]),
       Z('tail', '尾', 'mud', 900000, [[84, 150, 92, 62], [120, 250, 58, 66]]),

@@ -2,6 +2,7 @@
 import { FRIENDS } from './friends.js';
 import { NOZZLE, newSim, step } from './sim.js';
 import { rand } from './rng.js';
+import { skyOf } from './game.js';
 
 // ねらい方：よごれた所の真ん中を追う。slip はねらいのずれ（人の手）、late はおくれ
 export function aimAt(S, o) {
@@ -16,7 +17,7 @@ export function aimAt(S, o) {
 }
 // 管の良さを、短く打って測る（本当の相手で、体力を限りなくして）。掃除される量／秒
 export function measure(s, pipe, place, zone = null, sec = 2.4) {
-  const S = newSim({ place, pipe, water: 99, seed: 5, mountain: s.mountain });
+  const S = newSim({ place, pipe, water: 99, seed: 5, mountain: s.mountain, sky: skyOf(s) });
   for (const b of S.foes) { b.hp = zone != null && b.i !== zone ? 0 : 1e15; if (b.hp === 0) b.clean = true; }
   const o = { slip: 10, seed: 3, zone }; let sum = 0; let t0 = -1; // 玉は着くまでに間があるので、初めて当たった時から数える
   for (let n = 0; n < (t0 < 0 ? 150 : t0 + sec * 60); n++) { if (n % 24 === 0) o.a = aimAt(S, o); step(S, o.a, true); for (const e of S.ev) if (e.k === 'hit') { if (t0 < 0) t0 = n; sum += e.v; } }

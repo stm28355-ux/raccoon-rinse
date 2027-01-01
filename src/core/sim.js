@@ -1,7 +1,7 @@
 // 洗う所の計算。1/60秒ずつ、決まった幅で進む。画面・ボット・テスト・組み立て直しが、同じ計算を使う。
 // 世界は 1000×480。地面は y=420。あらいぐまの筒先は (150, 330)。よごれた子は右から中ほどを動く。
 import { BASE, START, flow, inside, pumpRate } from './pipe.js';
-import { FRIENDS } from './friends.js';
+import { FRIENDS, SKY } from './friends.js';
 import { MOUNTAINS } from './mountains.js';
 
 export const W = 1000; export const H = 480; export const GROUND = 420;
@@ -11,13 +11,14 @@ export const MAX_DROPS = 320;
 const V = 900; const G = 420;
 
 // よごれに当たった時の落ち方（1つぶの強さ per・何つぶ分 w）
-export function rinse(b, per, w, st) {
+export function rinse(b, per, w, st, sky = null) {
   const soapy = st.soap || b.foam > 0;
   if (st.soap) b.foam = 1.6;
   let k = 1; let weak = null;
-  if (b.trait === 'sticky') { const a = b.armor * (st.hot ? 0.2 : 1); const left = Math.max(per * 0.08, per - a); k = left / per; if (k < 0.45) weak = 'sticky'; }
-  if (b.trait === 'oil') { k = soapy ? 1.2 : 0.08; if (!soapy) weak = 'oil'; }
-  if (b.trait === 'dry') { b.wet = Math.min(1, b.wet + Math.min(0.25, w / 16)); k = 0.15 + 1.25 * b.wet; if (b.wet < 0.35) weak = 'dry'; }
+  if (b.trait === 'sticky') { const a = b.armor * (st.hot ? 0.2 : 1) * (sky === 'heat' ? 0.3 : 1); const left = Math.max(per * 0.08, per - a); k = left / per; if (k < 0.45) weak = 'sticky'; }
+  if (b.trait === 'oil') { k = soapy ? 1.2 : sky === 'soap' ? 0.6 : 0.08; if (!soapy && sky !== 'soap') weak = 'oil'; }
+  if (b.trait === 'dry') { b.wet = Math.min(1, Math.max(sky === 'rain' ? 0.5 : 0, b.wet) + Math.min(0.25, w / 16)); k = 0.15 + 1.25 * b.wet; if (b.wet < 0.35) weak = 'dry'; }
+  if (sky && SKY[sky].trait === b.trait) k *= 1.5;
   if (st.peck) { b.peck = Math.min(40, b.peck + Math.min(4, w)); k *= 1 + b.peck / 20; }
   if (b.cold > 0) k *= 1.3;
   if (st.frost) b.cold = 0.9;
@@ -30,8 +31,8 @@ export function rinse(b, per, w, st) {
 const rnd = (S) => { S.seed = (S.seed * 1664525 + 1013904223) >>> 0; return S.seed / 4294967296; };
 
 // place：仲間の id か 'mountain'。hp：残り（続きから洗う時）。water：タンクの残り（秒）
-export function newSim({ place, pipe, hp = null, water = 40, seed = 1, mountain = 0, scale = 1 }) {
-  const S = { place, pipe: [...pipe], t: 0, n: 0, water, seed: (seed * 7919 + 13) >>> 0, drops: [], foes: [], pump: 0, queue: [], ev: [], sum: 0, best: 0, one: 0, aim: { x: 640, y: 330 }, fire: false, over: null, hits: 0, rate: pumpRate(pipe), wall: place === 'mountain' };
+export function newSim({ place, pipe, hp = null, water = 40, seed = 1, mountain = 0, scale = 1, sky = null }) {
+  const S = { place, sky, pipe: [...pipe], t: 0, n: 0, water, seed: (seed * 7919 + 13) >>> 0, drops: [], foes: [], pump: 0, queue: [], ev: [], sum: 0, best: 0, one: 0, aim: { x: 640, y: 330 }, fire: false, over: null, hits: 0, rate: pumpRate(pipe), wall: place === 'mountain' };
   if (S.wall) {
     const m = MOUNTAINS[mountain];
     S.foes = m.zones.map((z, i) => ({ id: z.id, i, zone: true, trait: z.trait, armor: z.armor ?? 0, max: z.hp, hp: hp?.[i] ?? z.hp, foam: 0, wet: 0, peck: 0, cold: 0, quiet: 9, weak: null, els: z.els, x: z.els[0][0], y: z.els[0][1] }));
@@ -121,7 +122,7 @@ function burst(S, d) {
 function wash(S, b, d) {
   const per = BASE * d.st.p;
   if (shelled(b)) { S.ev.push({ k: 'block', x: d.x, y: d.y }); return; }
-  const r = rinse(b, per, d.w, d.st);
+  const r = rinse(b, per, d.w, d.st, S.sky);
   S.sum += r.done; S.one += r.dmg; S.hits += d.w; S.best = Math.max(S.best, r.dmg);
   S.ev.push({ k: 'hit', b, x: d.x, y: d.y, v: r.dmg, done: r.done, weak: r.weak, w: d.w, soap: d.st.soap, hot: d.st.hot, frost: d.st.frost, size: d.r });
   if (b.hp <= 0 && !b.clean) { b.clean = true; b.hp = 0; S.ev.push({ k: 'clean', b, x: b.x, y: b.y }); }

@@ -8,7 +8,7 @@ import { leftOf, newSim, setPipe, step } from './sim.js';
 
 export const SAVE_VERSION = 1;
 export const TANK = 40;        // 1日の水（秒）
-export const DAYS = 12;        // お祭りまでの日数（山ごとの days と同じ）
+export const DAYS = 10;      // お祭りまでの日数（山ごとの days と同じ）
 export const PRESENT = 6;      // いちどに来ている子の数
 export const SEGMENT = '日';
 export const segmentOf = (s) => s.day - 1;
@@ -32,13 +32,16 @@ export const zonesDone = (s) => s.zones.filter((h) => h <= 0).length;
 export const slotsOf = (s) => Math.min(10, 3 + zonesDone(s) + Math.floor(s.friends.length / 4));
 export const present = (s) => s.order.filter((id) => !s.friends.includes(id)).slice(0, PRESENT);
 export const order20 = (s) => s.order;
+// 天気：3日目から、種で決まる（同じ天気は続かない）。お祭りの後も続く
+const SKIES = [null, 'rain', 'heat', 'soap', 'rain', 'heat', 'soap'];
+export function skyOf(s, day = s.day) { let k = s.seed * 131 + s.mountain * 977 + 7; let u; let sky = null; for (let d = 3; d <= day; d++) { const l = SKIES.filter((x) => x !== sky); [u, k] = rand(k); sky = l[Math.floor(u * l.length)]; } return day < 3 ? null : sky; }
 export const coming = (s) => s.order.filter((id) => !s.friends.includes(id)).slice(PRESENT, PRESENT + 2);
 export const mountainLeft = (s) => s.zones.reduce((a, h) => a + Math.max(0, h), 0) / MOUNTAINS[s.mountain].zones.reduce((a, z) => a + z.hp, 0);
 export const canPipe = (s, p) => Array.isArray(p) && p.length <= slotsOf(s) && new Set(p).size === p.length && p.every((id) => s.friends.includes(id));
 export const canSpray = (s, place) => !s.over && s.water > 0.05 && (place === 'mountain' || present(s).includes(place));
 
 // この場所の計算を始める（画面もボットも、ここから）
-export const simFor = (s, place) => newSim({ place, pipe: s.pipe, water: s.water, seed: s.seed + s.sprays * 31, mountain: s.mountain, hp: place === 'mountain' ? s.zones : s.left[place] ?? null });
+export const simFor = (s, place) => newSim({ place, pipe: s.pipe, water: s.water, seed: s.seed + s.sprays * 31, mountain: s.mountain, sky: skyOf(s), hp: place === 'mountain' ? s.zones : s.left[place] ?? null });
 // 終わった計算を、1日の続きに書きもどす
 export function settle(s, S) {
   const t = { ...s, pipe: [...S.pipe], water: Math.max(0, S.water < 0.05 ? 0 : S.water), sprays: s.sprays + 1, stats: { sum: s.stats.sum + S.sum, best: Math.max(s.stats.best, S.best), pump: Math.max(s.stats.pump, S.top ?? 0) } };

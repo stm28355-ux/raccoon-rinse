@@ -107,8 +107,17 @@ export class Stage {
     if (g.sim && !g.sim.wall) for (const b of g.sim.foes) this.drawFoe(c, b, g);
     if (g.ghost) this.drops(c, g.ghost, 0.42); if (g.sim) this.drops(c, g.sim, 1);
     this.drawMan(c, g); this.particles(c, dt); this.numbers(c, dt); c.restore();
+    if (g.sky) this.sky(c, g.sky);
     if (g.dusk > 0) { const q = c.createLinearGradient(0, 0, 0, v.h); q.addColorStop(0, `rgba(70,50,140,${g.dusk * 0.55})`); q.addColorStop(1, `rgba(255,140,80,${g.dusk * 0.4})`); c.fillStyle = q; c.fillRect(0, 0, v.w, v.h); }
     if (!this.soil) { this.soil = mk(this.w * d, this.panel * d); const s = this.soil.getContext('2d'); s.scale(d, d); paintSoil(s, this.w, this.panel); } c.drawImage(this.soil, 0, this.h - this.panel, this.w, this.panel);
+  }
+  // 天気：雨は細い線、照りは日ざしの帯、しゃぼん風は流れる泡
+  sky(c, k) {
+    const { w, h } = this.v; const t = this.t; c.save(); c.beginPath(); c.rect(0, 0, w, h - 4); c.clip();
+    if (k === 'rain') { c.fillStyle = 'rgba(70,100,140,.16)'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(225,242,255,.6)'; c.lineWidth = 1.6; c.beginPath(); for (let i = 0; i < 70; i++) { const y = ((i * 97.3 + t * (620 + (i % 5) * 60)) % (h + 60)) - 40; const x = ((i * 173.7) % (w + 120)) - y * 0.16; c.moveTo(x, y); c.lineTo(x - 4, y + 24); } c.stroke(); }
+    if (k === 'heat') { const g = c.createRadialGradient(w * 0.86, h * 0.2, 10, w * 0.86, h * 0.2, w * 0.7); g.addColorStop(0, 'rgba(255,236,150,.62)'); g.addColorStop(0.12, 'rgba(255,214,110,.36)'); g.addColorStop(1, 'rgba(255,170,80,.06)'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.translate(w * 0.86, h * 0.2); for (let i = 0; i < 9; i++) { c.rotate(0.698 + S(t * 0.2) * 0.002); c.fillStyle = `rgba(255,240,170,${0.1 + 0.05 * S(t * 1.3 + i)})`; c.beginPath(); c.moveTo(0, 0); c.lineTo(w, -w * 0.07); c.lineTo(w, w * 0.07); c.fill(); } }
+    if (k === 'soap') for (let i = 0; i < 16; i++) this.bubble(c, ((i * 211 + t * (22 + (i % 4) * 9)) % (w + 80)) - 40, h * (0.1 + ((i * 37) % 70) / 100) + S(t * 0.9 + i) * 14, 6 + (i % 5) * 4);
+    c.restore();
   }
   drawHill(c, g) {
     const h = this.hill; if (!h) return; c.save(); c.translate(PUT.x, PUT.y); c.scale(PUT.k, PUT.ky); this.wake += ((g.wake ?? 0) - this.wake) * 0.06; const jump = (g.wake ?? 0) > 0 ? Math.abs(S(this.t * 4.2)) * 16 * this.wake : 0; if (jump) { c.translate(380, 430); c.scale(1 + jump * 0.0012, 1 - jump * 0.0016); c.rotate(S(this.t * 12) * 0.006 * this.wake); c.translate(-380, -430 - jump); }

@@ -9,6 +9,12 @@ export const TRAITS = {
   dry: { name: 'かちかち', need: '数を当ててぬらすと落ちる' },
   oil: { name: 'あぶら', need: 'せっけんをつけると落ちる' },
 };
+// 天気：その日だけ、よごれの1種類が落ちやすい。お祭りまでの天気は、始めから全部見えている
+export const SKY = {
+  rain: { name: '雨', trait: 'dry', say: '雨の日は、かちかちが落ちやすい' },
+  heat: { name: 'かんかん照り', trait: 'sticky', say: '照りの日は、ねばねばが落ちやすい' },
+  soap: { name: 'しゃぼん風', trait: 'oil', say: 'しゃぼん風の日は、あぶらが落ちやすい' },
+};
 export const FRIENDS = {
   piglets: { name: '三びきの子ぶた', fx: '三つまた', kind: 'mod', fan: [-0.13, 0, 0.13], p: 0.75, say: '右の水が、3本に分かれる', trait: 'mud', hp: 1000, move: 'run', n: 3, body: [[0, -24, 26]] },
   fugu: { name: 'ふぐ', fx: 'あわ玉', kind: 'seed', p: 1.4, soap: true, seed: { v: 430, g: 90, r: 15, life: 2.2 }, say: 'あわに右の物を全部入れて飛ばす。はじけると出る', trait: 'mud', hp: 2000, move: 'puff', body: [[0, -44, 38]] },

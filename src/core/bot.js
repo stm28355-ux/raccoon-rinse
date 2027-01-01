@@ -1,8 +1,8 @@
 // 人のまねのボット。心臓部と同じ計算で遊ぶ。
-import { FRIENDS, TRAITS } from './friends.js';
+import { FRIENDS, SKY, TRAITS } from './friends.js';
 import { MOUNTAINS } from './mountains.js';
 import { total } from './pipe.js';
-import { HOLD, act, canPipe, isOver, newGame, present, settle, simFor, slotsOf } from './game.js';
+import { HOLD, act, canPipe, isOver, newGame, present, settle, simFor, skyOf, slotsOf } from './game.js';
 import { step } from './sim.js';
 import { aimAt, guess, measure } from './guess.js';
 import { rand } from './rng.js';
@@ -34,6 +34,7 @@ export function tune(pipe, owned, slots, score, rounds = 6) {
 const add = (s, id) => (s.pipe.length < slotsOf(s) ? [...s.pipe, id] : [...s.pipe.slice(1), id]);
 const easiest = (s) => present(s).map((id) => [guess(s, id), id]).sort((a, b) => a[0] - b[0])[0][1];
 const zoneNow = (s) => s.zones.findIndex((h) => h > 0);
+const zoneBest = (s) => s.zones.map((h, i) => [h > 0 ? h / measure(s, s.pipe, 'mountain', i, 1) : 1e12, i]).sort((a, b) => a[0] - b[0])[0][1];
 
 // いっぱいなら、左はし・右はしと入れかえてみて、画面の「1秒に落ちる量」が上がった時だけ残す
 const trial = (s, id) => { if (s.pipe.length < slotsOf(s)) return [...s.pipe, id]; const z = zoneNow(s); const l = [s.pipe, [...s.pipe.slice(1), id], [...s.pipe.slice(0, -1), id], [id, ...s.pipe.slice(1)]]; return l.map((p) => [measure(s, p, 'mountain', z, 1.5), p]).sort((a, b) => b[0] - a[0])[0][1]; };
@@ -53,7 +54,7 @@ export function playThrough(seed = 1, maxDays = 30, player = 'まっすぐな人
   const count = (k) => { const g = (segs[s.day - 1] ??= { name: `${s.day}日目`, turns: 0, actions: {} }); g.turns++; g.actions[k] = (g.actions[k] ?? 0) + 1; };
   let guard = 0;
   while (!isOver(s) && s.day <= maxDays && guard++ < 400) {
-    const z = zoneNow(s); let place = present(s).length ? easiest(s) : 'mountain';
+    const z = P.fit || player === '全部盛りの人' ? zoneBest(s) : zoneNow(s); let place = present(s).length ? easiest(s) : 'mountain';
     // 山の次の所が、いまの管で 15 秒以内に終わりそうなら山へ。子を1日2匹まで
     const dps = measure(s, s.pipe, 'mountain', z, 1.2);
     const washed = Object.entries(segs[s.day - 1]?.actions ?? {}).reduce((a, [k, v]) => a + (k.startsWith('子') ? v : 0), 0);
@@ -61,6 +62,7 @@ export function playThrough(seed = 1, maxDays = 30, player = 'まっすぐな人
     if (P.fit) { const p = P.fit(s, place, z); if (canPipe(s, p)) s = act(s, ['pipe', p]); }
     const before = s;
     s = sprayBot(s, place, { slip: P.slip, late: P.late, seed: s.seed + guard, zone: place === 'mountain' ? z : null });
+    if (skyOf(s)) count(`天気：${SKY[skyOf(s)].name}`);
     count(place === 'mountain' ? `山：${TRAITS[MOUNTAINS[s.mountain].zones[z].trait].name}` : `子：${TRAITS[FRIENDS[place].trait].name}`);
     for (const id of s.pipe) if (!before.was?.includes(id)) count(`使う：${FRIENDS[id].fx}`);
     log?.(before, place, z, s);
