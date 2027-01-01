@@ -2,7 +2,7 @@
 import { FRIENDS, SKY, TRAITS } from './friends.js';
 import { MOUNTAINS } from './mountains.js';
 import { total } from './pipe.js';
-import { HOLD, act, canPipe, isOver, newGame, present, settle, simFor, skyOf, slotsOf } from './game.js';
+import { HOLD, act, canPipe, isOver, newGame, present, settle, simFor, skyOf, slotsOf, helpers } from './game.js';
 import { step } from './sim.js';
 import { aimAt, guess, measure } from './guess.js';
 import { rand } from './rng.js';
@@ -48,6 +48,12 @@ export const PLAYERS = {
   手がかりだけの人: { slip: 26, late: 1, join: add, fit: (s, place, zone) => tune(s.pipe, s.friends, slotsOf(s), (p) => measure(s, p, place, zone, 1.6), 1) },
   はじめての人: { slip: 40, late: 2, join: (s, id, r) => { const p = add(s, id); const i = Math.floor(r * p.length); return [...p.slice(0, -1).slice(0, i), id, ...p.slice(0, -1).slice(i)]; } },
 };
+
+// 表の外で測る人：画面の数を見ず、覚えた順番だけで並べる（強くする仲間は左、数をふやす仲間はその右、もどり管とためる仲間は右はし）。
+// 入れるのは、次に洗う所のよごれに合う仲間（画面で光る）と、新しい仲間から。この人が間に合うなら、「数を探すだけのゲーム」ではない（手順20）
+const LORE = ['turtle', 'flamingo', 'elephant', 'skunk', 'monkey', 'owl', 'polarbear', 'hedgehog', 'hummingbird', 'kangaroo', 'frog', 'fugu', 'piglets', 'octopus', 'parrot', 'chameleon', 'woodpecker', 'bat', 'sardines', 'squirrel'];
+const SPLIT = ['octopus', 'piglets'];
+PLAYERS['覚えた順の人'] = { slip: 26, late: 1, off: true, join: (s) => { const z = zoneNow(s); const t = z < 0 ? '' : MOUNTAINS[s.mountain].zones[z].trait; const pick = [...new Set([...SPLIT.filter((id) => s.friends.includes(id)), ...helpers({ ...s, pipe: [] }, t).reverse().slice(0, 3), ...[...s.friends].reverse()])].slice(0, slotsOf(s)); return LORE.filter((id) => pick.includes(id)); } };
 
 export function playThrough(seed = 1, maxDays = 30, player = 'まっすぐな人', log = null, mountain = 0) {
   const P = PLAYERS[player]; let s = newGame(seed, mountain); const segs = []; let r = seed * 77; let u;
