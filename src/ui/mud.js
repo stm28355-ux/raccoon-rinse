@@ -37,5 +37,11 @@ export class Mud {
     const l = []; for (const c of this.cells) if (c.on && c.zone === zone) l.push([(c.x - x) ** 2 + (c.y - y) ** 2, c]);
     l.sort((a, b) => a[0] - b[0]); const out = l.slice(0, Math.min(max, want)).map((q) => q[1]); for (const c of out) this.rub(c); return out;
   }
+  // 残っている泥の、真ん中に一番近いかけら（印を、まだ泥のある所に出す）。減った数が同じ間は、前の答えを使う
+  spot(zone) {
+    const n = this.gone[zone]; this.spots ??= {}; if (this.spots[zone]?.n === n) return this.spots[zone].at;
+    const l = this.cells.filter((c) => c.on && c.zone === zone); if (!l.length) return null; const mx = l.reduce((a, c) => a + c.x, 0) / l.length; const my = l.reduce((a, c) => a + c.y, 0) / l.length;
+    const at = l.reduce((a, c) => ((c.x - mx) ** 2 + (c.y - my) ** 2 < (a.x - mx) ** 2 + (a.y - my) ** 2 ? c : a)); this.spots[zone] = { n, at }; return at;
+  }
   left(zone) { return 1 - (this.gone[zone] ?? 0) / (this.total[zone] || 1); }
 }
