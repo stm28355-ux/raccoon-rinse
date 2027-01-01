@@ -6,6 +6,7 @@ body { margin: 0; overflow: hidden; background: #a5d67c; font-family: var(--font
 #app { position: fixed; inset: 0; user-select: none; -webkit-user-select: none; touch-action: none; }
 img { -webkit-user-drag: none; }
 button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: none; }
+button:focus { outline: none; } button:focus-visible { outline: 3px solid rgba(242,163,58,.75); outline-offset: 2px; }
 #stage { position: absolute; inset: 0; display: block; }
 #cover { position: absolute; inset: 0; z-index: 6; transition: transform .9s cubic-bezier(.5,0,.9,.5), opacity .9s; }
 #cover.off { transform: translateY(105%); pointer-events: none; }
@@ -48,6 +49,7 @@ body[data-screen="finale"] #soaps { bottom: calc(var(--panel) * .5 - 30px) !impo
 /* 山の所の見込み。洗っている間は、うすくなる */
 .zt { position: absolute; translate: -50% -50%; zoom: var(--z); padding: 2px 8px 3px 6px; border-radius: 12px; background: rgba(255,250,240,.86); box-shadow: 0 0 0 1.5px rgba(75,50,38,.5); font-size: 13px; line-height: 1.2; white-space: nowrap; transition: opacity .2s; } .zt u { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; border: 1.5px solid rgba(60,30,30,.5); text-decoration: none; } .zt em { font-style: normal; color: #2c7ba6; } .zt em.far { color: #a5505a; } .washing .zt { opacity: 0; }
 .zt.good, .kid .tag.good { background: #fff2b8; box-shadow: 0 0 0 2px #f2a33a; }
+#days i.late { width: 34px; } #days i.late:first-child { width: 66px; margin-right: 6px; } #days i.late b { top: 9px; bottom: auto; font-size: 17px; white-space: nowrap; }
 #days .sky { inset: auto; left: 50%; bottom: -19px; translate: -50% 0; width: 19px; height: 20px; }
 
 /* 管 */
@@ -56,6 +58,7 @@ body[data-screen="finale"] #soaps { bottom: calc(var(--panel) * .5 - 30px) !impo
 .fr .hole { position: absolute; inset: 1px; border-radius: 50%; overflow: hidden; background: #f3e6cf; box-shadow: inset 0 0 0 2.5px #7d4b22; } .fr.in .hole { background: linear-gradient(#f4fcff, #cfeefa); } .fr img { width: 100%; height: 100%; display: block; pointer-events: none; }
 .fr .chip { position: absolute; left: 50%; bottom: -5px; translate: -50% 0; white-space: nowrap; font-size: clamp(11px, .95vw, 18px); line-height: 1; padding: 3px 7px; border-radius: 9px; background: #fffdf4; color: #b4532c; box-shadow: 0 0 0 1.6px #7d4b22; } .fr .chip:empty { display: none; }
 .fr.held { transition: width .18s, height .18s; z-index: 5; cursor: grabbing; } .fr.held .hole { box-shadow: inset 0 0 0 2.5px #7d4b22, 0 9px 14px rgba(40,20,20,.45); } .fr:hover .hole { background: #fff6c9; } .fr:focus-visible { outline: 3px solid #fff; }
+.fr.hint .hole { animation: fresh .6s infinite alternate; } .extra b.up { color: #a9f08a; } .extra b.down { color: #ffb0a0; } .extra i { font-style: normal; color: #ffe27a; }
 .fr.fresh .hole { animation: fresh .8s infinite alternate; } @keyframes fresh { to { box-shadow: inset 0 0 0 2.5px #7d4b22, 0 0 0 6px #ffe27a; } }
 .extra { position: absolute; right: 12px; bottom: 10px; text-align: right; color: #fff3dc; text-shadow: 0 2px 0 rgba(50,30,25,.7); pointer-events: none; line-height: 1.1; } .extra b { display: block; font-size: clamp(18px, 2vw, 36px); color: #ffe27a; } .extra span { font-size: calc(13px * var(--z)); }
 

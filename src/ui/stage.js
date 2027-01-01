@@ -21,8 +21,8 @@ export class Stage {
   fit() {
     const [w, h] = [innerWidth, innerHeight]; const d = Math.min(1.5, devicePixelRatio || 1); this.w = w; this.h = h; this.d = d;
     this.cv.width = Math.round(w * d); this.cv.height = Math.round(h * d); this.cv.style.width = `${w}px`; this.cv.style.height = `${h}px`;
-    const tall = w < h * 0.9; this.panel = tall ? Math.round(clamp(h * 0.36, 230, 330)) : Math.round(clamp(h * 0.262, 118, 236)); const top = h - this.panel;
-    const k = Math.min(top / 440, w / (tall ? 985 : 1052)); this.tall = tall; this.v = { k, ox: w / 2 - (tall ? 552 : clamp(w / k / 2, 520, 620) > 600 ? 500 : 519) * k, oy: top - 436 * k, w, h: top + 4 }; this.bgs.clear(); this.soil = null; this.tint = null; this.hill = null;
+    const tall = w < h * 0.9; this.panel = tall ? Math.round(clamp(h * 0.4, 230, 370)) : Math.round(clamp(h * 0.262, 118, 236)); const top = h - this.panel;
+    const k = Math.min(top / 440, w / (tall ? 1056 : 1052)); this.tall = tall; this.v = { k, ox: w / 2 - (tall ? 516 : clamp(w / k / 2, 520, 620) > 600 ? 500 : 519) * k, oy: top - 436 * k, w, h: top + 4 }; this.bgs.clear(); this.soil = null; this.tint = null; this.hill = null;
   }
   toWorld(px, py) { return { x: X((px - this.v.ox) / this.v.k), y: (py - this.v.oy) / this.v.k }; } // 画面の点 → 計算の世界
   toPx(x, y) { return { x: this.v.ox + X(x) * this.v.k, y: this.v.oy + y * this.v.k }; }
@@ -78,7 +78,7 @@ export class Stage {
     else if (e.k === 'block') { if (rand() < 0.6) this.add({ kind: 'drop', x, y, vx: 120 * rand(), vy: -120 * rand(), g: 420, r: 2.4, col: '#e6f5fa', life: 0.35 }); }
   }
   tally(e, sim) { const b = e.b; const n = (b.tal ??= { v: 0, x: 0, y: 0, t: 0 }); n.v += e.v; n.x = X(e.x); n.y = e.y; n.weak = e.weak; n.wall = sim.wall; }
-  flush(sim, dt) { for (const b of sim.foes) { const n = b.tal; if (!n || !n.v) continue; n.t += dt; if (n.t > 0.22) { if (this.nums.length < 26) this.nums.push({ x: n.x + (rand() - 0.5) * 40, y: n.y - 16, v: n.v, weak: n.weak, age: 0 }); n.v = 0; n.t = 0; } } }
+  flush(sim, dt) { for (const b of sim.foes) { const n = b.tal; if (!n || !n.v) continue; n.t += dt; if (n.t > (n.wall ? 0.36 : 0.22)) { const q = (this.nth = ((this.nth ?? 0) + 1) % 3) - 1; if (this.nums.length < 26) this.nums.push({ x: n.x + (n.wall ? q * 66 : (rand() - 0.5) * 40), y: n.y - 16 - (n.wall ? (q + 1) * 26 : 0), v: n.v, weak: n.weak, age: 0 }); n.v = 0; n.t = 0; } } }
   flakes(cells, x0, y0, k, trait, face = 1) { const [a, d] = toneOf(trait); for (const q of cells.slice(0, 7)) this.add({ kind: 'mud', x: x0 + q.x * k * face, y: y0 + q.y * k, vx: (rand() - 0.5) * 90, vy: -30 - rand() * 70, g: 620, r: 3.5 + rand() * 4, col: rand() < 0.5 ? a : d, life: 0.8 }); }
   burst(x, y, n = 22, cols = ['#ffe27a', '#ff9fb4', '#9fe3f5', '#b9e88f']) { for (let i = 0; i < n; i++) { const a = rand() * 6.28; const v = 90 + rand() * 260; this.add({ kind: 'star', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 90, g: 300, r: 5 + rand() * 6, col: cols[i % cols.length], life: 0.9 + rand() * 0.5, spin: rand() * 6 }); } }
 
@@ -115,8 +115,10 @@ export class Stage {
   sky(c, k) {
     const { w, h } = this.v; const t = this.t; c.save(); c.beginPath(); c.rect(0, 0, w, h - 4); c.clip();
     if (k === 'rain') { c.fillStyle = 'rgba(70,100,140,.16)'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(225,242,255,.6)'; c.lineWidth = 1.6; c.beginPath(); for (let i = 0; i < 70; i++) { const y = ((i * 97.3 + t * (620 + (i % 5) * 60)) % (h + 60)) - 40; const x = ((i * 173.7) % (w + 120)) - y * 0.16; c.moveTo(x, y); c.lineTo(x - 4, y + 24); } c.stroke(); }
-    if (k === 'heat') { const g = c.createRadialGradient(w * 0.86, h * 0.2, 10, w * 0.86, h * 0.2, w * 0.7); g.addColorStop(0, 'rgba(255,236,150,.62)'); g.addColorStop(0.12, 'rgba(255,214,110,.36)'); g.addColorStop(1, 'rgba(255,170,80,.06)'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.translate(w * 0.86, h * 0.2); for (let i = 0; i < 9; i++) { c.rotate(0.698 + S(t * 0.2) * 0.002); c.fillStyle = `rgba(255,240,170,${0.1 + 0.05 * S(t * 1.3 + i)})`; c.beginPath(); c.moveTo(0, 0); c.lineTo(w, -w * 0.07); c.lineTo(w, w * 0.07); c.fill(); } }
-    if (k === 'soap') for (let i = 0; i < 16; i++) this.bubble(c, ((i * 211 + t * (22 + (i % 4) * 9)) % (w + 80)) - 40, h * (0.1 + ((i * 37) % 70) / 100) + S(t * 0.9 + i) * 14, 6 + (i % 5) * 4);
+    if (k === 'heat') { const g = c.createRadialGradient(w * 0.86, h * 0.2, 10, w * 0.86, h * 0.2, w * 0.7); g.addColorStop(0, 'rgba(255,236,150,.6)'); g.addColorStop(0.12, 'rgba(255,214,110,.26)'); g.addColorStop(1, 'rgba(255,170,80,.06)'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.translate(w * 0.86, h * 0.2); for (let i = 0; i < 9; i++) { c.rotate(0.698 + S(t * 0.2) * 0.002); c.fillStyle = `rgba(255,240,170,${0.1 + 0.05 * S(t * 1.3 + i)})`; c.beginPath(); c.moveTo(0, 0); c.lineTo(w, -w * 0.07); c.lineTo(w, w * 0.07); c.fill(); } }
+    if (k === 'soap') { // 水の玉（あわ玉）と見まちがえないよう、うすい桃色の風の帯と、小さい泡だけにする
+      for (let i = 0; i < 4; i++) { const y = h * (0.14 + i * 0.19); const g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(255,190,225,0)'); g.addColorStop(0.5, 'rgba(255,200,230,.3)'); g.addColorStop(1, 'rgba(190,225,255,0)'); c.strokeStyle = g; c.lineWidth = 16; c.beginPath(); for (let x = -20; x <= w + 20; x += 40) c.lineTo(x, y + S(x * 0.006 + t * 0.7 + i * 2) * 20); c.stroke(); }
+      for (let i = 0; i < 26; i++) { const x = ((i * 211 + t * (34 + (i % 4) * 12)) % (w + 40)) - 20; const y = h * (0.06 + ((i * 37) % 80) / 100) + S(t * 0.9 + i) * 12; c.fillStyle = i % 2 ? 'rgba(255,205,232,.6)' : 'rgba(225,240,255,.6)'; c.beginPath(); c.arc(x, y, 2 + (i % 3) * 1.3, 0, 7); c.fill(); } }
     c.restore();
   }
   drawHill(c, g) {
@@ -139,7 +141,7 @@ export class Stage {
   bubble(c, x, y, r) { c.fillStyle = 'rgba(255,255,255,.5)'; c.strokeStyle = 'rgba(140,190,230,.95)'; c.lineWidth = Math.max(1.3, r * 0.12); c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke(); c.strokeStyle = 'rgba(255,170,210,.8)'; c.beginPath(); c.arc(x, y, r * 0.72, 0.3, 1.5); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x - r * 0.34, y - r * 0.36, r * 0.2, 0, 7); c.fill(); }
   drops(c, sim, alpha) {
     c.globalAlpha = alpha; c.lineCap = 'round';
-    for (const [col, kk] of [['#5bb4dc', 1], ['#e9fbff', 0.5]]) { c.strokeStyle = col; c.fillStyle = col; for (const d of sim.drops) { if (d.seed) continue; if (kk === 1) c.strokeStyle = d.st.hot ? '#ff9a6e' : d.st.frost ? '#8fd0ff' : d.st.soap ? '#b59be8' : col; const v = Math.hypot(d.vx, d.vy) || 1; const l = Math.min(22, v * 0.02); const r = d.r * (0.9 + Math.min(1.3, Math.log10(1 + d.w) * 0.5)); c.lineWidth = r * 1.7 * kk; c.beginPath(); c.moveTo(X(d.x), d.y); c.lineTo(X(d.x - (d.vx / v) * l), d.y - (d.vy / v) * l); c.stroke(); } }
+    for (const [col, kk] of [['#5bb4dc', 1], ['#e9fbff', 0.5]]) { c.strokeStyle = col; c.fillStyle = col; for (const d of sim.drops) { if (d.seed) continue; if (kk === 1) c.strokeStyle = d.st.hot ? '#ff9a6e' : d.st.frost ? '#8fd0ff' : d.st.soap ? '#b59be8' : col; const v = Math.hypot(d.vx, d.vy) || 1; const l = Math.min(36, v * 0.034); const r = d.r * (0.9 + Math.min(1.3, Math.log10(1 + d.w) * 0.5)); c.lineWidth = r * 1.7 * kk; c.beginPath(); c.moveTo(X(d.x), d.y); c.lineTo(X(d.x - (d.vx / v) * l), d.y - (d.vy / v) * l); c.stroke(); if (sim.drops.length < 90) for (const [q, s] of [[44, 0.72], [84, 0.56], [128, 0.42]]) { if (d.went < q) break; c.beginPath(); c.arc(X(d.x - (d.vx / v) * q), d.y - (d.vy / v) * q + (q * q) / 5200, r * s * (0.9 + 0.6 * kk), 0, 7); c.fill(); } } } // つぶの間に細かいしずくを足して、1本の水に見せる
     for (const d of sim.drops) { if (!d.seed) continue; const x = X(d.x); const id = Object.keys(FRIENDS).find((k) => FRIENDS[k] === d.seed); const r = d.r * (1 + Math.min(0.6, Math.log10(1 + d.w) * 0.25)); if (id === 'fugu') this.bubble(c, x, d.y, r); else { c.fillStyle = id === 'frog' ? '#8fdc62' : '#e7ab72'; c.strokeStyle = id === 'frog' ? '#4c8a34' : '#9a6238'; c.lineWidth = 2.6; c.beginPath(); c.arc(x, d.y, r, 0, 7); c.fill(); c.stroke(); c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(x - r * 0.3, d.y - r * 0.35, r * 0.28, 0, 7); c.fill(); if (id === 'kangaroo') { c.beginPath(); c.moveTo(x - r * 0.7, d.y - r * 0.2); c.quadraticCurveTo(x, d.y + r * 0.3, x + r * 0.7, d.y - r * 0.2); c.stroke(); } } }
     c.globalAlpha = 1;
   }
